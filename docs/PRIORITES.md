@@ -5,8 +5,8 @@
 | 1 | Publier la migration et protéger main/dev | PR revue, CI verte et branches protégées |
 | 2 | Partager les artefacts et tester un clone neuf | Deux notebooks vérifiés sur un autre poste |
 | 3 | Définir les contrats API et les responsabilités | Entrées, sorties, erreurs et propriétaires des données explicites |
-| 4 | Préparer PostgreSQL/PostGIS et Keycloak en Docker | Volumes, healthchecks et comptes locaux testés |
-| 5 | Initialiser les applications et leurs Dockerfiles | Build reproductible de chaque composant |
+| 4 | Préparer PostgreSQL/PostGIS et les bases propres aux services en Docker | Volumes, healthchecks et identifiants isolés testés |
+| 5 | Initialiser auth-service avec Spring Security, puis les autres applications et leurs Dockerfiles | Connexion et validation des JWT testées ; builds reproductibles |
 | 6 | Composer les services | Parcours connexion → parcelle → historique → prévision testé |
 | 7 | Compléter CI et observabilité | Tests des applications, logs et gestion des erreurs |
 | 8 | Ajouter l'asynchrone si justifié | Traitement long mesuré, suivi des jobs et reprises fiables |

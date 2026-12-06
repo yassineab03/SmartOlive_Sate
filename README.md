@@ -7,6 +7,7 @@ est conservé : https://github.com/yassineab03/SmartOlive_Sate.
 frontend/                     Next.js / React, à développer
 backend/
   api-gateway/                Spring Cloud Gateway, à développer
+  auth-service/               Comptes et authentification Spring Security
   orchard-service/            Parcelles et observations, à développer
   analysis-service/           Prévisions et signalements, à développer
 ai/
@@ -60,6 +61,11 @@ de `dev` vers `main`. Voir [le flux Git](docs/FLUX_GIT.md).
 Les applications web et microservices sont des emplacements documentés, pas
 encore des applications exécutables. Docker Compose, les protections GitHub et
 les contrats API restent à configurer. Voir [les priorités](docs/PRIORITES.md).
+
+Authentification retenue : **Spring Boot + Spring Security**, avec un
+`auth-service` dédié et des JWT signés. Le service possède les comptes et les
+rôles ; la gateway et les services métier valident les accès. Voir
+[la conception de l'authentification](docs/AUTHENTIFICATION.md).
 
 Documentation scientifique : [recherche](ai/research/README.md) et
 [importation des données](ai/research/IMPORT_DONNEES.md).

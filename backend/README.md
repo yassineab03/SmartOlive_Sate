@@ -5,9 +5,12 @@ Chaque dossier contiendra un service autonome, son build, ses tests et son Docke
 | Service | Responsabilité | Stack prévue |
 |---|---|---|
 | api-gateway | Routage et validation des jetons | Java 21, Spring Cloud Gateway |
+| auth-service | Comptes, mots de passe, rôles et jetons | Java 21, Spring Boot, Spring Security, PostgreSQL |
 | orchard-service | Exploitations, parcelles, droits et observations | Java 21, Spring Boot, PostgreSQL/PostGIS |
 | analysis-service | Demandes, prévisions et signalements | Java 21, Spring Boot, PostgreSQL |
 
 Les services restent à implémenter. Chaque service métier possède ses données
 et ses identifiants ; aucun ne lit directement les tables privées d'un autre.
 Les services métier vérifient aussi les autorisations sur les parcelles.
+La gateway et les services Spring valideront les JWT avec Spring Security.
+L'auth-service possède sa propre base ; les autres services ne lisent pas ses tables.
