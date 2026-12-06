@@ -11,7 +11,7 @@ Après publication de la branche de migration :
 ```powershell
 git clone https://github.com/yassineab03/SmartOlive_Sate.git
 cd SmartOlive_Sate
-git switch codex/monorepo-structure
+git switch monorepo-structure
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r ai/research/requirements.txt
 .\.venv\Scripts\python.exe scripts/check_structure.py

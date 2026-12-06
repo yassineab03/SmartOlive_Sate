@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [dev, main]
   push:
-    branches: [dev, main, 'codex/**']
+    branches: [dev, main, monorepo-structure, 'feature/**']
 jobs:
   research-checks:
     runs-on: ubuntu-latest
