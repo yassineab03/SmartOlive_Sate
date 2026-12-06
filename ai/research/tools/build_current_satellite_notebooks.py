@@ -4,13 +4,14 @@ import nbformat as nb
 from enrich_notebook_explanations import enrich
 from extend_multisource_notebooks import extend
 from promote_satellite_reliability import explain
+from portable_notebook_paths import make_portable
 
 ROOT=Path(__file__).resolve().parents[1]
 def md(s):return nb.v4.new_markdown_cell(s)
 def code(s):return nb.v4.new_code_cell(s)
 def save(name,cells):
     book=nb.v4.new_notebook(cells=cells,metadata={'kernelspec':{'name':'python3','display_name':'Python (SmartOlive)','language':'python'}})
-    nb.write(explain(extend(enrich(book,name),name),name),ROOT/name)
+    nb.write(make_portable(explain(extend(enrich(book,name),name),name)),ROOT/name)
 
 prepare='''from pathlib import Path
 import json, hashlib
