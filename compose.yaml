@@ -1,0 +1,36 @@
+name: olivesmart
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-olivesmart_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      AUTH_DB: ${AUTH_DB:-auth}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_app}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env}
+      ORCHARD_DB: ${ORCHARD_DB:-orchard}
+      ORCHARD_DB_USER: ${ORCHARD_DB_USER:-orchard_app}
+      ORCHARD_DB_PASSWORD: ${ORCHARD_DB_PASSWORD:?Set ORCHARD_DB_PASSWORD in .env}
+      ANALYSIS_DB: ${ANALYSIS_DB:-analysis}
+      ANALYSIS_DB_USER: ${ANALYSIS_DB_USER:-analysis_app}
+      ANALYSIS_DB_PASSWORD: ${ANALYSIS_DB_PASSWORD:?Set ANALYSIS_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/20-create-service-databases.sh:/docker-entrypoint-initdb.d/20-create-service-databases.sh:ro
+      - ./infra/postgres/healthcheck.sh:/opt/olivesmart/healthcheck.sh:ro
+      - ./infra/postgres/check-access.sh:/opt/olivesmart/check-access.sh:ro
+    healthcheck:
+      test: [CMD, bash, /opt/olivesmart/healthcheck.sh]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+
+volumes:
+  postgres_data:
