@@ -1,0 +1,17 @@
+# Ordre de préparation
+
+| Priorité | Travail | Condition de fin |
+|---|---|---|
+| 1 | Publier la migration et protéger main/dev | PR revue, CI verte et branches protégées |
+| 2 | Partager les artefacts et tester un clone neuf | Deux notebooks vérifiés sur un autre poste |
+| 3 | Définir les contrats API et les responsabilités | Entrées, sorties, erreurs et propriétaires des données explicites |
+| 4 | Préparer PostgreSQL/PostGIS et Keycloak en Docker | Volumes, healthchecks et comptes locaux testés |
+| 5 | Initialiser les applications et leurs Dockerfiles | Build reproductible de chaque composant |
+| 6 | Composer les services | Parcours connexion → parcelle → historique → prévision testé |
+| 7 | Compléter CI et observabilité | Tests des applications, logs et gestion des erreurs |
+| 8 | Ajouter l'asynchrone si justifié | Traitement long mesuré, suivi des jobs et reprises fiables |
+
+Yassine peut prendre le dépôt, les conventions et l'infrastructure commune.
+Le développement frontend et backend peut ensuite avancer en parallèle dans
+l'équipe à partir des contrats convenus. L'intégration du modèle doit respecter
+exactement les caractéristiques, le prétraitement et la version d'artefact.

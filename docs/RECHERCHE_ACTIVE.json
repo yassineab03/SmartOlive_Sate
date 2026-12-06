@@ -1,0 +1,264 @@
+{
+  "date": "2026-12-06",
+  "research_root": "ai/research",
+  "dataset_sha256": "e2920b982b273d6037596ba75029a1d9dabfe37a094b9a21b22178c0fbceb478",
+  "valid_satellite_observations": 40280,
+  "active_run": "outputs/benchmarks/sentinel_enriched_active_20261205",
+  "tasks": [
+    {
+      "name": "sentinel_ndvi",
+      "kind": "regression",
+      "features": [
+        "NDVI",
+        "savi",
+        "red",
+        "nir",
+        "month_sin",
+        "month_cos"
+      ],
+      "preparation_version": "causal_spatial100m_v2",
+      "description": "Next-month NDVI from six real completed months; causal past context across split boundaries.",
+      "counts": {
+        "independent": 1241,
+        "test": 4917,
+        "train": 19283,
+        "validation": 4904
+      },
+      "units": {
+        "independent": 113,
+        "test": 447,
+        "train": 448,
+        "validation": 448
+      },
+      "target_months": {
+        "train": [
+          "2020-07",
+          "2020-08",
+          "2020-09",
+          "2020-10",
+          "2020-11",
+          "2020-12",
+          "2021-01",
+          "2021-02",
+          "2021-03",
+          "2021-04",
+          "2021-05",
+          "2021-06",
+          "2021-07",
+          "2021-08",
+          "2021-09",
+          "2021-10",
+          "2021-11",
+          "2021-12",
+          "2022-01",
+          "2022-02",
+          "2022-03",
+          "2022-04",
+          "2022-05",
+          "2022-06",
+          "2022-07",
+          "2022-08",
+          "2022-09",
+          "2022-10",
+          "2022-11",
+          "2022-12",
+          "2023-01",
+          "2023-02",
+          "2023-03",
+          "2023-04",
+          "2023-05",
+          "2023-06",
+          "2023-07",
+          "2023-08",
+          "2023-09",
+          "2023-10",
+          "2023-11",
+          "2023-12",
+          "2024-01",
+          "2024-02"
+        ],
+        "validation": [
+          "2024-03",
+          "2024-04",
+          "2024-05",
+          "2024-06",
+          "2024-07",
+          "2024-08",
+          "2024-09",
+          "2024-10",
+          "2024-11",
+          "2024-12",
+          "2025-01"
+        ],
+        "test": [
+          "2025-02",
+          "2025-03",
+          "2025-04",
+          "2025-05",
+          "2025-06",
+          "2025-07",
+          "2025-08",
+          "2025-09",
+          "2025-10",
+          "2025-11",
+          "2025-12"
+        ],
+        "independent": [
+          "2025-02",
+          "2025-03",
+          "2025-04",
+          "2025-05",
+          "2025-06",
+          "2025-07",
+          "2025-08",
+          "2025-09",
+          "2025-10",
+          "2025-11",
+          "2025-12"
+        ]
+      },
+      "provenance": [
+        "https://doi.org/10.6084/m9.figshare.28486022.v2"
+      ],
+      "boundaries": {
+        "train_end": "2024-02-01",
+        "validation_end": "2025-01-01",
+        "test_end": "2025-12-01"
+      },
+      "limitations": [
+        "Retrospective benchmark: 2025 previously consulted, not a new untouched final test.",
+        "100m-connected spatial groups are not verified independent farms.",
+        "Crop continuity on added historical years unverified; do not equate more rows with effective independent samples.",
+        "Causal rolling one-step forecasts use already observed previous months, not a multi-month open-loop forecast.",
+        "No stress ground truth. No interpolation or synthetic augmentation."
+      ],
+      "files_sha256": {
+        "samples.npz": "eb5fe60253e1dbbd9e843ca8230821f9de4e73ec705d178a78ab97bc66aad116",
+        "samples.csv": "64a105bb00ecbc75f18e9f363a5c66aadb6f7357d039d41621442a6c43c3ed78"
+      },
+      "calendar_split": {
+        "train_months": 50,
+        "validation_months": 11,
+        "test_months": 11,
+        "ratios": "70/15/15 rounded to calendar months"
+      }
+    },
+    {
+      "name": "drought_spad",
+      "kind": "regression",
+      "description": "Next weekly SPAD from two past campaigns.",
+      "features": [
+        "Height",
+        "Trunk Diameter",
+        "Canopy Cover ",
+        "Average_SPAD",
+        "Temperature",
+        "Branches"
+      ],
+      "counts": {
+        "independent": 16,
+        "test": 64,
+        "train": 704,
+        "validation": 64
+      },
+      "units": {
+        "independent": 16,
+        "test": 64,
+        "train": 64,
+        "validation": 64
+      },
+      "provenance": [
+        "https://doi.org/10.17632/22j26tpk63.1"
+      ],
+      "limitations": [
+        "Weekly sequences are short (19 campaigns per tree); DL results exploratory.",
+        "Independent trees share the same farm; not independent parcels.",
+        "Tree/group identifiers and irrigation values excluded from predictors.",
+        "SPAD 1/2/3 excluded to avoid redundant direct reconstruction of Average_SPAD.",
+        "70/15/15 calendar boundaries: 2024-06-17 00:00:00, 2024-07-08 00:00:00.",
+        "Window length 2, horizon 1 observations, stride 1.",
+        "Windows wholly inside one split; no interpolation. Holdout units absent from train/validation."
+      ],
+      "files_sha256": {
+        "samples.csv": "e05fe2ac9fdee8c9ced60317f7e5ec59f7479c4be9a5b60687198a02a14ee9ba",
+        "samples.npz": "61d8f064869c69dbda8c5a52c3f4b23ca5a5ee067a4be328a015535df218c99f"
+      }
+    },
+    {
+      "name": "drought_irrigation",
+      "kind": "classification",
+      "description": "Experimental irrigation regime (0/25/50/100 percent); NOT a physiological stress diagnosis.",
+      "features": [
+        "Height",
+        "Trunk Diameter",
+        "Canopy Cover ",
+        "Average_SPAD",
+        "Temperature",
+        "Branches"
+      ],
+      "counts": {
+        "independent": 16,
+        "test": 64,
+        "train": 704,
+        "validation": 64
+      },
+      "units": {
+        "independent": 16,
+        "test": 64,
+        "train": 64,
+        "validation": 64
+      },
+      "provenance": [
+        "https://doi.org/10.17632/22j26tpk63.1"
+      ],
+      "limitations": [
+        "Weekly sequences are short (19 campaigns per tree); DL results exploratory.",
+        "Independent trees share the same farm; not independent parcels.",
+        "Tree/group identifiers and irrigation values excluded from predictors.",
+        "SPAD 1/2/3 excluded to avoid redundant direct reconstruction of Average_SPAD.",
+        "70/15/15 calendar boundaries: 2024-06-17 00:00:00, 2024-07-08 00:00:00.",
+        "Window length 2, horizon 1 observations, stride 1.",
+        "Windows wholly inside one split; no interpolation. Holdout units absent from train/validation."
+      ],
+      "files_sha256": {
+        "samples.csv": "e05fe2ac9fdee8c9ced60317f7e5ec59f7479c4be9a5b60687198a02a14ee9ba",
+        "samples.npz": "1107ffe8b4fd705bde41c5bec78e297cd05378c53481d13504f16e5ed863f424"
+      }
+    },
+    {
+      "name": "olea_yield",
+      "kind": "cross_sectional_regression",
+      "description": "Yield kg vs first October SPAD: association benchmark; harvest date unspecified, not validated forecasting.",
+      "features": [
+        "first_october_SPAD"
+      ],
+      "counts": {
+        "independent": 24,
+        "test": 8,
+        "train": 37,
+        "validation": 8
+      },
+      "units": {
+        "independent": 24,
+        "test": 8,
+        "train": 37,
+        "validation": 8
+      },
+      "provenance": [
+        "https://doi.org/10.5281/zenodo.10920137"
+      ],
+      "limitations": [
+        "Small single-campaign table, only one predictor common to both orchards.",
+        "Settat tree holdout 70/15/15 is cross-sectional, NOT chronological.",
+        "FBS is a separate orchard external test; different yield distribution.",
+        "LSTM/GRU/CNN-LSTM inapplicable: no adequate repeated series; report N/A.",
+        "Missing yield x excluded, never converted to zero; no unverified soil/tree joins."
+      ],
+      "files_sha256": {
+        "samples.csv": "b7875f6c40572e922c67f9e4c90771edfb219e46c47119e9bfd19aabaacf3a8e",
+        "samples.npz": "a1b7f7a292843ea337750fbb1e968bc1172fedc4a714b9392226e53dfef9ff09"
+      }
+    }
+  ],
+  "notes": "Index documentaire. Les fichiers sources et modèles complets doivent être transmis séparément ; aucune nouvelle expérience effectuée par la migration."
+}

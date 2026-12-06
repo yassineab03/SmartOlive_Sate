@@ -1,3 +1,5 @@
+> Recherche déplacée dans `ai/research/`. Les chemins de données ci-dessous sont relatifs à ce dossier. Pour les commandes des outils, se placer dans ce dossier ; le venv reste à la racine du monorepo. Voir aussi [le guide équipe](../../docs/DEMARRAGE_EQUIPE.md).
+
 # Import des oliveraies documentées
 
 ## Enrichissement versionné 2020–2025
@@ -48,14 +50,14 @@ Utiliser l'environnement `.venv` de **SmartOlive_Sate**. Les traitements d'impor
 
 ```powershell
 .venv/Scripts/python.exe -m pip install -r requirements.txt
-.venv/Scripts/python.exe tools/import_morocco_reference.py
-.venv/Scripts/python.exe tools/audit_morocco_reference.py
-.venv/Scripts/python.exe tools/import_pilot_weather.py
-.venv/Scripts/python.exe tools/import_pilot_satellites.py --workers 4
-.venv/Scripts/python.exe tools/finalize_pilot_data.py
-.venv/Scripts/python.exe tools/test_import_integrity.py
-.venv/Scripts/python.exe tools/build_pipeline_notebooks.py
-.venv/Scripts/python.exe tools/execute_pipeline_notebooks.py
+../../.venv/Scripts/python.exe tools/import_morocco_reference.py
+../../.venv/Scripts/python.exe tools/audit_morocco_reference.py
+../../.venv/Scripts/python.exe tools/import_pilot_weather.py
+../../.venv/Scripts/python.exe tools/import_pilot_satellites.py --workers 4
+../../.venv/Scripts/python.exe tools/finalize_pilot_data.py
+../../.venv/Scripts/python.exe tools/test_import_integrity.py
+../../.venv/Scripts/python.exe tools/build_pipeline_notebooks.py
+../../.venv/Scripts/python.exe tools/execute_pipeline_notebooks.py
 ```
 
 La reprise des découpes satellites réutilise uniquement les fichiers de la bonne version de traitement et d'empreinte vérifiée. Les périodes sans données et les échecs réseau sont consignés.

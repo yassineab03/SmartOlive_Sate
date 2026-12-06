@@ -1,4 +1,33 @@
+# Environnements, caches et réglages locaux
+.venv/
+venv/
 .runtime/
-data/raw/
-outputs/*.pt
-outputs/*.joblib
+**/.runtime/
+.idea/
+.vscode/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.migration/
+**/tmp/
+# Secrets : seuls les exemples sont versionnés
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+# Frontend et builds Java
+node_modules/
+.next/
+out/
+target/
+dist/
+coverage/
+# Nouveaux artefacts conservés localement. Les fichiers déjà suivis le restent.
+ai/research/data/raw/
+ai/research/data/processed/
+ai/research/outputs/
+ai/research/output/
+*.pt
+*.joblib
