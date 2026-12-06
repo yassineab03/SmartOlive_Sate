@@ -5,6 +5,29 @@ on:
   push:
     branches: [dev, main, monorepo-structure, 'feature/**']
 jobs:
+  database-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate local CI credentials
+        shell: pwsh
+        run: ./scripts/setup-env.ps1
+      - name: Validate Compose and shell syntax
+        run: |
+          docker compose config --quiet
+          for script in infra/postgres/*.sh; do bash -n "$script"; done
+      - name: Start database and wait for application credentials
+        run: docker compose up -d --wait --wait-timeout 180
+      - name: Verify database isolation and spatial queries
+        run: docker compose exec -T postgres bash /opt/olivesmart/check-access.sh
+      - name: Verify persistent storage across container recreation
+        run: python scripts/check_database_persistence.py
+      - name: Stop containers and retain data volume
+        if: always()
+        run: docker compose down
   research-checks:
     runs-on: ubuntu-latest
     steps:

@@ -2,25 +2,30 @@
 
 ## Dépôt et outils
 
-Prévoir Git et Python pour les contrôles de recherche. Node.js, Java 21 et Docker
-Desktop seront nécessaires lors de l'implémentation des applications.
+Prévoir Git et Docker Desktop pour l'infrastructure, Python pour les contrôles
+de recherche. Node.js et Java 21 seront nécessaires pour les applications.
 Leurs versions précises seront fixées avec les fichiers de build et Dockerfiles.
 
-Après publication de la branche de migration :
+Après fusion des changements dans `dev` (ou sélectionner la branche
+`feature/docker-infrastructure` tant que sa PR n'est pas fusionnée) :
 
 ```powershell
 git clone https://github.com/yassineab03/SmartOlive_Sate.git
 cd SmartOlive_Sate
-git switch monorepo-structure
+git switch dev
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r ai/research/requirements.txt
 .\.venv\Scripts\python.exe scripts/check_structure.py
 New-Item -ItemType Directory -Force ai/research/tmp
 .\.venv\Scripts\python.exe ai/research/tools/test_causal_satellite_preparation.py
-Copy-Item .env.example .env
+.\scripts\setup-env.ps1
+docker compose up -d --wait
+docker compose exec -T postgres bash /opt/olivesmart/check-access.sh
 ```
 
-Après fusion de la migration dans `dev`, utiliser `dev` comme base.
+Utiliser `dev` comme base des nouvelles branches de travail. Le démarrage Docker
+ne nécessite ni Python ni les données IA ; les commandes Python ci-dessus sont
+destinées à la recherche. Voir [le guide Docker](ENVIRONNEMENT_DOCKER.md).
 `requirements-lock.txt` est l'instantané historique du poste Windows ; le fichier
 `requirements.txt` sert à résoudre les dépendances sur le nouveau poste.
 Le contrôle des notebooks et les fixtures causales ne téléchargent aucune donnée.

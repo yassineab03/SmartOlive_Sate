@@ -13,10 +13,11 @@ backend/
 ai/
   research/                   Recherche IA existante et ses deux notebooks
   inference-service/          API FastAPI, à développer
-infra/                        Préparation de l'infrastructure Docker
+infra/                        Initialisation et contrôles des bases Docker
 docs/                         Guides communs
 scripts/                      Contrôles du dépôt
-.github/workflows/ci.yml       Vérifications automatiques de la recherche
+.github/workflows/ci.yml       Vérifications recherche et bases de données
+compose.yaml                  PostgreSQL/PostGIS et trois bases isolées
 ```
 
 ## Ce qui fonctionne déjà
@@ -58,9 +59,24 @@ ne sont pas les futures dépendances minimales du service FastAPI.
 vers `dev`, revue et contrôles avant fusion. Une livraison validée passe ensuite
 de `dev` vers `main`. Voir [le flux Git](docs/FLUX_GIT.md).
 
-Les applications web et microservices sont des emplacements documentés, pas
-encore des applications exécutables. Docker Compose, les protections GitHub et
-les contrats API restent à configurer. Voir [les priorités](docs/PRIORITES.md).
+## Environnement Docker partagé
+
+Avec Docker Desktop démarré en mode conteneurs Linux, depuis la racine :
+
+```powershell
+.\scripts\setup-env.ps1
+docker compose up -d --wait
+docker compose exec -T postgres bash /opt/olivesmart/check-access.sh
+```
+
+Le script crée `.env` avec quatre mots de passe aléatoires sans écraser un fichier
+existant. Il ne se lance qu'à la première préparation. PostgreSQL/PostGIS possède
+un volume persistant et trois bases avec des comptes distincts pour auth, orchard
+et analysis. [Guide Docker et connexions](docs/ENVIRONNEMENT_DOCKER.md).
+
+Les applications web et microservices restent à implémenter. Compose démarre
+uniquement l'infrastructure de données. Les protections GitHub et les contrats
+API restent à configurer. Voir [les priorités](docs/PRIORITES.md).
 
 Authentification retenue : **Spring Boot + Spring Security**, avec un
 `auth-service` dédié et des JWT signés. Le service possède les comptes et les

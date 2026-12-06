@@ -24,22 +24,13 @@ de `dev` vers `main`. Ne pas pousser directement sur `main` ni réécrire l'hist
 ## État de la migration
 
 La référence `ai-before-monorepo-20261206` conserve les sources IA juste avant
-le déplacement. La branche `monorepo-structure` porte la réorganisation.
-`main` conserve son commit initial ; la branche locale `dev` part de la référence IA.
-Le déplacement sera proposé à `dev` par PR après publication.
+le déplacement. La réorganisation a été fusionnée ; l'adoption de Spring Security
+est intégrée à `dev`. La branche de migration a été supprimée sur GitHub.
 
-Pour publier depuis ce poste lorsque GitHub est accessible :
-
-```powershell
-git push -u origin dev
-git push -u origin monorepo-structure
-git push origin ai-before-monorepo-20261206
-```
-
-Créer ensuite une PR `monorepo-structure` vers `dev` et vérifier la CI.
-La CI proposée compile les sources, valide les notebooks et teste l'isolation
-temporelle sur des fixtures ; elle ne réentraîne pas les modèles ni ne lance Docker.
+L'infrastructure est proposée depuis `feature/docker-infrastructure` vers `dev`.
+La CI compile les sources, valide les notebooks, teste l'isolation temporelle sur
+fixtures et lance les contrôles Docker des bases. Elle ne réentraîne pas les modèles.
 
 Dans les paramètres GitHub, protéger `main` et `dev` : PR, une approbation,
-contrôle `research-checks`, interdiction des force-push. Ces protections sont
+contrôles `research-checks` et `database-checks`, interdiction des force-push. Ces protections sont
 une configuration distante et ne sont pas appliquées par les fichiers locaux.
