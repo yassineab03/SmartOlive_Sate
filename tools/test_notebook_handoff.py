@@ -24,3 +24,5 @@ for name in ['01_nettoyage_pretraitement.ipynb','02_entrainement_resultats.ipynb
     assert not [o for c in cells for o in c.outputs if o.output_type=='error']
     assert 'data/processed/pilot' not in '\n'.join(c.source for c in cells)
 print('OK: current satellite inputs, hashes, 6-month windows, chronology, spatial isolation, both notebooks executed.')
+import runpy
+runpy.run_path(str(ROOT/'tools/test_multisource_handoff.py'),run_name='__main__')

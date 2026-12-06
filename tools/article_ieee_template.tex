@@ -1,0 +1,245 @@
+% Generated values and figures: tools/build_article_revision.py.
+% Main experiment: sentinel_enriched_active_20261205, causal_spatial100m_v2.
+% Do not substitute scores from the earlier 2021--2025 strict-window protocol.
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{microtype}
+\graphicspath{{figures/}}
+\newcommand{\NDVI}{\mathrm{NDVI}}
+\newcommand{\SAVI}{\mathrm{SAVI}}
+\begin{document}
+\title{OliveSmart: Multi-Temporal Sentinel-2 Forecasting of Monthly NDVI over Moroccan Olive Orchards with Machine Learning and Deep Learning}
+\author{
+\IEEEauthorblockN{Amine Chekkouri}
+\IEEEauthorblockA{\textit{\'Ecole Marocaine des Sciences de l'Ing\'enieur (EMSI)}\\Morocco\\chekkouriamine11@gmail.com}
+\and
+\IEEEauthorblockN{Yassine Abderrazik}
+\IEEEauthorblockA{\textit{\'Ecole Marocaine des Sciences de l'Ing\'enieur (EMSI)}\\Morocco\\abderrazikyassine6@gmail.com}
+\and
+\IEEEauthorblockN{Soufiane Essaoudi}
+\IEEEauthorblockA{\textit{\'Ecole Marocaine des Sciences de l'Ing\'enieur (EMSI)}\\Morocco\\essaoudisoufiane@gmail.com}
+\and
+\IEEEauthorblockN{Mohamed Lachgar}
+\IEEEauthorblockA{\textit{\'Ecole Marocaine des Sciences de l'Ing\'enieur (EMSI)}\\Morocco}
+% Add Mohamed Lachgar's confirmed e-mail above before submission.
+}
+\maketitle
+
+\begin{abstract}
+Monthly vegetation-index forecasting can support the monitoring of olive orchards, but its reliability depends on observation quality and evaluation design. OliveSmart compares Random Forest, XGBoost, LightGBM, LSTM, GRU and CNN-LSTM for next-calendar-month NDVI forecasting from six observed months. The enriched Sentinel-2 dataset contains 40\,280 valid parcel-month observations from 561 Moroccan parcels over 2020--2025. A chronological split produces 19\,283 training, 4\,904 validation and 4\,917 temporal-test sequences; a spatial holdout contains 1\,241 sequences from 113 parcels excluded from fitting and tuning. Persistence, seasonal persistence and monthly climatology provide reference forecasts. For the main seed-42 experiment, validation selects the GRU, whose temporal RMSE is 0.06583 versus 0.08505 for persistence, a 22.6\% reduction; its spatial RMSE is 0.05762. CNN-LSTM has the lowest descriptive temporal-test RMSE (0.06525), whereas LightGBM has the lowest spatial RMSE (0.05562). Repeated seeds, feature ablations and seasonal error analysis qualify these rankings. High-NDVI underestimation remains a limitation. These retrospective results establish forecasting performance on the evaluated data, not validated water-stress diagnosis or prospective deployment reliability.
+\end{abstract}
+\begin{IEEEkeywords}
+Sentinel-2, olive orchards, NDVI forecasting, temporal validation, spatial holdout, machine learning, deep learning.
+\end{IEEEkeywords}
+
+\section{Introduction and Related Work}
+Satellite time series offer repeated observations over agricultural areas that would be costly to survey continuously. Sentinel-2 provides red and near-infrared observations at 10~m resolution \cite{drusch}. For olive orchards, however, a pixel can contain tree canopy, bare soil and understory. Cantini \textit{et al.}\ show why leaf-area measurements and canopy coverage matter when interpreting Sentinel-2 NDVI in hedgerow olive orchards \cite{cantini}. The measured parcel signal therefore cannot be attributed exclusively to olive-tree physiology.
+
+Mediterranean vegetation forecasting with LSTM has been investigated using MODIS time series and temporal clustering \cite{vasilakos}. In Iberian olive regions, Crespo \textit{et al.}\ combine vegetation indices with a climate-based drought indicator to investigate seasonal and lagged responses \cite{crespo}. These studies motivate temporal modeling and seasonal analysis, while also illustrating that forecasting greenness and diagnosing water stress require different evidence. Their scores are not directly comparable with ours because sensors, targets and evaluation units differ.
+
+This study asks three questions: (1) do learned models improve on persistence and seasonal references? (2) are conclusions stable across random seeds and spatial holdouts? (3) what do season, NDVI level and input ablations reveal about errors? The contribution is a reproducible comparison on real parcel time series, rather than a new neural architecture. Throughout, NDVI is a spectral target; no physiological stress label, irrigation recommendation or yield forecast is inferred from its prediction.
+
+\section{Data and Observation Construction}
+\subsection{Sources and Enrichment}
+Parcel geometry and crop observations originate from the Moroccan crop and irrigation dataset of Ouassanouan \textit{et al.}\ \cite{figshare}. From 563 eligible olive polygons, 561 have valid satellite observations. Crop identity is supported at the field-visit date, not independently confirmed for every historical year. Sentinel-2 L2A observations were accessed through Earth Search collection~1; Microsoft Planetary Computer L2A observations filled missing 2022 parcel-months. The 2020 extension uses Earth Search. The 27\,657 existing valid observations were retained; 12\,623 real observations were added, giving 40\,280 valid records among 40\,536 eligible parcel-months (563 parcels $\times$ 72 months). No synthetic records or interpolated targets were introduced.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig01_temporal_coverage.png}
+\caption{Actual temporal coverage by region: percentage of eligible parcel-months with a valid observation. Source: the authors' verified extraction records.}
+\label{fig:coverage}
+\end{figure}
+
+Figure~\ref{fig:coverage} presents coverage rather than spectral-band values. Valid records number 6\,695, 6\,726, 6\,686, 6\,720, 6\,728 and 6\,725 for 2020--2025, respectively. The particularly sparse original 2022 history was supplemented using observed acquisitions. Cross-provider consistency was checked on 48 matched parcel/acquisition pairs from six scenes: NDVI mean absolute difference was 0.00219. This is a processing consistency check, not a comparison with ground-measured vegetation or water status.
+
+\subsection{Monthly Selection and Pixel Quality}
+Each parcel-month uses one selected acquisition, \emph{not a monthly temporal mean or median composite}. Candidate scenes must cover the whole parcel and have scene cloud cover at most 40\%; they are ranked by cloud cover, acquisition time and identifier. Up to two candidates are considered, with local quality determining acceptance. The spatial support is the set of 10~m pixel centres inside the polygon, with at least nine such pixels. The 20~m Scene Classification Layer (SCL) is resampled by nearest neighbour; only classes 4 (vegetation) and 5 (not vegetated) are accepted. At least 60\% of the parcel pixels must remain valid after quality and reflectance filtering.
+
+Surface reflectances use the provider's band scales and offsets; for Planetary Computer, the product XML supplies the BOA quantification and offset metadata. Non-finite, nodata and negative reflectances and non-positive NDVI denominators are rejected. Per-pixel indices are
+\begin{equation}
+\NDVI=\frac{\rho_{8}-\rho_{4}}{\rho_{8}+\rho_{4}},\qquad
+\SAVI=1.5\frac{\rho_{8}-\rho_{4}}{\rho_{8}+\rho_{4}+0.5},
+\end{equation}
+following the NDVI and SAVI definitions \cite{rouse,huete}. Each parcel value is the arithmetic mean of the valid pixel indices; red and near-infrared reflectances are averaged over the same valid pixels. The index is not computed from parcel-mean reflectances. Sparse canopy and understory remain potential confounders after masking.
+
+\section{Experimental Protocol}
+\subsection{Task and Chronology}
+For parcel $p$, six consecutive observed months predict the following calendar month:
+\begin{equation}
+\widehat{y}_{p,t+1}=f(\mathbf{x}_{p,t-5},\ldots,\mathbf{x}_{p,t}),
+\end{equation}
+where $\mathbf{x}$ contains NDVI, SAVI, B4, B8, $\sin(2\pi m/12)$ and $\cos(2\pi m/12)$. The input is $6\times6$ for neural models and a flattened 36-component vector for tree models. The CNN operates along these temporal feature sequences, not on image pixels. Windows with any missing input or target month are discarded. Actual acquisition times are checked to precede the target acquisition. Different acquisition days make elapsed lead time variable; the task is next-calendar-month forecasting, not a fixed 30-day lead.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig02_pipeline.png}
+\caption{Implemented data and evaluation pipeline. All fitted scaling and tuning use training and validation data only. Diagram created by the authors.}
+\label{fig:pipeline}
+\end{figure}
+
+The nominal 70/15/15 split is applied to the 72 calendar months, rounded to 50/11/11 months, before filtering. It is not a claim that final sequence counts follow those percentages. Training covers January 2020--February 2024 (first target July 2020), validation March 2024--January 2025, and both tests February--December 2025. Inputs may cross split boundaries when the preceding observations are already available. Forecasts are updated one step at a time using observed history; they are not an eleven-month open-loop forecast.
+
+\begin{table}[t]
+\centering
+\caption{Main enriched protocol: targets after quality filtering.}
+\label{tab:splits}
+\small
+\begin{tabular}{@{}lrrl@{}}\toprule
+Set & Sequences & Parcels & Target period\\\midrule
+Training & 19\,283 & 448 & Jul. 2020--Feb. 2024\\
+Validation & 4\,904 & 448 & Mar. 2024--Jan. 2025\\
+Temporal test & 4\,917 & 447 & Feb.--Dec. 2025\\
+Spatial holdout & 1\,241 & 113 & Feb.--Dec. 2025\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Spatial Separation and Fitted Preprocessing}
+Spatially correlated data require structured separation \cite{roberts}. Polygons within 100~m are joined into connected components in EPSG:32629. Approximately 20\% of components per region are reserved through deterministic identifier hashing, giving 113 observed holdout parcels. No component crosses the fitting/holdout boundary. Their observations are absent from training, validation and fitted normalizers; their own earlier observations supply their forecasting inputs. This evaluates additional parcels within represented regions, not unseen regions or verified independent farms. Among non-held-out parcels, 448 contribute training and 447 contribute test sequences.
+
+Feature and target standardizers are fitted on training data only. Target predictions are transformed back to NDVI before scoring. Because 2025 results were already examined during project development, this updated study is a \emph{retrospective benchmark}; it must not be presented as a newly untouched prospective test.
+
+\subsection{References, Models and Search}
+Persistence predicts $y_{p,t}$. Seasonal persistence uses the same parcel's observation from the target calendar month one year earlier. If unavailable, it falls back to global calendar-month climatology. Climatology uses only non-held-out parcels' observations through February 2024. Annual references are available for 4\,897/4\,904 validation, 4\,916/4\,917 temporal-test and 1\,241/1\,241 spatial samples. Both seasonal references are evaluated on the same complete test cohorts as the learned models.
+
+Random Forest \cite{breiman}, XGBoost \cite{chen} and LightGBM \cite{ke} use 150 trees. The search tests depths 3, 5 and 8, paired for boosting with learning rates 0.03, 0.05 and 0.1. LSTM \cite{lstm}, GRU \cite{gru} and CNN-LSTM use a single recurrent layer and a dropout-0.15 linear head. CNN-LSTM adds a temporal Conv1D (six input/output channels, kernel 3, padding 1) and ReLU. Each architecture tests hidden size/learning-rate pairs (16, 0.001) and (32, 0.003), with epoch ceilings 50, 100 and 150. AdamW \cite{adamw} uses weight decay $10^{-4}$, batches up to 128 and gradient clipping at norm 1. Early stopping monitors validation MSE on the standardized target: patience 12, minimum improvement $10^{-4}$; the best saved state is restored.
+
+The main seed-42 search has 27 fits: nine tree fits and eighteen neural fits. The configuration with minimum validation RMSE is retained for each family/budget; overall model selection also uses validation, never test rankings. A repeated-seed analysis uses seeds 7, 21 and 42, repeating the same grid with a 50-epoch ceiling and identical data. It estimates variation across seeds for this grid, not independent-data uncertainty. Primary timings use CPU execution with two threads; inference is the median of five warm full-test-batch predictions divided by sample count, excluding preprocessing and disk I/O.
+
+\subsection{Metrics and Additional Analyses}
+On original NDVI units, for $n$ predictions and observed mean $\bar y$,
+\begin{align}
+\mathrm{MAE}&=\frac{1}{n}\sum_i|y_i-\hat y_i|,\quad
+\mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_i(y_i-\hat y_i)^2},\\
+R^2&=1-\frac{\sum_i(y_i-\hat y_i)^2}{\sum_i(y_i-\bar y)^2}.
+\end{align}
+RMSE is the prespecified selection criterion. An ablation fixes the primary Random Forest configuration and the sample cohort while removing SAVI or both month channels; no ablation-specific retuning is performed. The selected GRU is analysed by target season, observed NDVI interval and parcel. Post-hoc confusion matrices use $y<0.30$, $0.30\leq y<0.60$ and $y\geq0.60$. These numerical bins are descriptive, not physiological classes; the task remains regression. No ROC/AUC or independently labelled stress-classification performance is claimed.
+
+\section{Results}
+\begin{table*}[t]
+\centering
+\caption{Main enriched experiment (seed 42): complete validation, temporal and spatial results. Neural rows use the 50-epoch ceiling; higher ceilings restore the same seed-42 predictions. The GRU is selected by validation RMSE; test minima are descriptive only.}
+\label{tab:results}
+\small
+\begin{tabular}{@{}lrrrrrrrrr@{}}\toprule
+&\multicolumn{3}{c}{Validation ($n=4\,904$)}&\multicolumn{3}{c}{Temporal test ($n=4\,917$)}&\multicolumn{3}{c}{Spatial holdout ($n=1\,241$)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+Model & MAE & RMSE & $R^2$ & MAE & RMSE & $R^2$ & MAE & RMSE & $R^2$\\\midrule
+@RESULTS@
+\bottomrule\end{tabular}
+\end{table*}
+
+\subsection{Validation Selection and Test Performance}
+Table~\ref{tab:results} supplies all three regression metrics for every model and reference. The validation-selected GRU has validation RMSE 0.05569, compared with 0.05576 for LSTM. Its temporal-test RMSE is 0.06583, versus 0.08505 for persistence (22.6\% reduction); spatial RMSE is 0.05762 versus 0.07428 (22.4\% reduction). All six learned models improve over all three references on both tests in this main experiment.
+
+The lowest temporal-test RMSE is CNN-LSTM's 0.06525, while LightGBM has the lowest spatial RMSE, 0.05562. These observations do not authorize switching the selected deployment model after looking at test scores. The GRU--CNN-LSTM temporal difference is only 0.00057; a universally superior architecture is not established. Seasonal persistence is less accurate than one-month persistence here (temporal RMSE 0.10550 versus 0.08505), demonstrating why seasonal references should be measured rather than assumed stronger.
+
+\begin{table*}[t]
+\centering
+\caption{Retained seed-42 configurations and CPU costs (neural ceiling 50). Fit: retained candidate; search: all candidates per family/budget; inference: warm batch time per sample, excluding preprocessing. Timings depend on hardware.}
+\label{tab:config}
+\small
+\begin{tabular}{@{}llrrrr@{}}\toprule
+Model & Configuration & Best/run epoch & Fit (s) & Search (s) & Infer. ($\mu$s)\\\midrule
+@CONFIGS@
+\bottomrule\end{tabular}
+\end{table*}
+
+\subsection{Convergence, Cost and Repeated Seeds}
+Table~\ref{tab:config} gives retained configurations and costs. Under seed 42, best/run epochs are 2/14 for LSTM, 26/38 for GRU and 15/27 for CNN-LSTM, unchanged across ceilings 50, 100 and 150. Consequently the larger ceilings do not create different fitted predictors for this experiment. Figure~\ref{fig:learning} displays recorded histories, converted from standardized-target MSE to NDVI MSE.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig03_learning_curves.png}
+\caption{Actual seed-42 learning curves at ceiling 50. Solid curves show training and validation NDVI MSE in evaluation mode; dashed lines mark restored epochs. Sources: the saved histories and training-target variance.}
+\label{fig:learning}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{RMSE mean $\pm$ sample standard deviation across seeds 7, 21 and 42. Identical main split, per-seed validation tuning, neural ceiling 50.}
+\label{tab:seeds}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}\toprule
+Model & Validation & Temporal & Spatial\\\midrule
+@SEEDS@
+\bottomrule\end{tabular}
+\end{table}
+
+Across seeds, temporal RMSE is $0.06674\pm0.00136$ for GRU and $0.06696\pm0.00141$ for LSTM (Table~\ref{tab:seeds}); LightGBM remains competitive at 0.06569. These results do not establish recurrent-network superiority. Only three seeds are available; standard deviations alone are not a significance test. Deterministic trees can have zero seed variation. Correlated windows must not be treated as independent experimental replications.
+
+\subsection{Prediction Diagnostics and Ablation}
+Figure~\ref{fig:prediction} identifies the validation-selected GRU on both tests and shows one parcel trajectory per split, chosen by lexicographic identifier rather than forecast quality. These trajectories do not concatenate unrelated parcels. The main RF ablation in Table~\ref{tab:ablation} shows virtually unchanged test RMSE without SAVI (0.06647 versus 0.06644), but a larger error without month channels (0.07227). This is conditional evidence for calendar information in the fixed RF, not proof that SAVI has no agronomic value or that all architectures behave similarly.
+
+\begin{table}[t]
+\centering
+\caption{Fixed-configuration RF ablation: RMSE on identical sequences. All variants use 150 trees, depth 8 and seed 42.}
+\label{tab:ablation}
+\small
+\begin{tabular}{@{}lccc@{}}\toprule
+Variant & Validation & Temporal & Spatial\\\midrule
+@ABLATION@
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig04_gru_predictions.png}
+\caption{Validation-selected GRU, seed 42. Top: observed/predicted NDVI densities and identity lines for both full test sets. Bottom: observed and rolling one-step forecasts for the first parcel identifier in each test set. Source: exported predictions, not illustrative data.}
+\label{fig:prediction}
+\end{figure*}
+
+Errors vary across target seasons and parcels (Fig.~\ref{fig:errors}). Temporal RMSE is 0.07479 in DJF, 0.09152 in MAM, 0.05030 in JJA and 0.03540 in SON. DJF comprises February and December 2025; January is outside the test period. Among observed NDVI values $\geq0.60$, mean predicted-minus-observed bias is @HIGH_TEMP@ temporally ($n=@HIGH_N_TEMP@$) and @HIGH_SPAT@ spatially ($n=@HIGH_N_SPAT@$). This underestimation motivates checking high-greenness and rapid-change cases separately, without inferring a physiological mechanism. Seasonal counts, per-parcel metrics and interval counts accompany the source files.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig05_error_analysis.png}
+\caption{Selected GRU error diagnostics: seasonal RMSE, mean signed error by observed NDVI interval, and empirical cumulative distribution of parcel RMSE. Parcel curves include all 447 temporal-test and 113 spatial-holdout parcels.}
+\label{fig:errors}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{fig06_ndvi_confusion.png}
+\caption{Descriptive NDVI-bin confusion matrices for the selected GRU (seed 42). Rows are observed and columns predicted intervals. Thresholds 0.30 and 0.60 are numerical display choices, not validated stress or vegetation-health categories. All counts come from the same test predictions as the regression metrics.}
+\label{fig:confusion}
+\end{figure*}
+
+\section{Discussion and Limitations}
+\textbf{Generalization and overfitting.} The selected GRU's training RMSE is 0.06598 and validation RMSE 0.05569; RF has training/validation RMSE 0.05652/0.05891. A train--validation gap mixes fitting effects and distribution differences; early stopping alone does not prove absence of overfitting. Validation and test span different years/months and may differ in NDVI distributions and acquisition quality. Lower validation error therefore does not establish better generalization to all future seasons.
+
+\textbf{Enrichment and robustness.} A separate controlled audit on common targets, with training through June 2024 and validation through March 2025, found temporal/spatial RMSE reductions of 5.4\%/4.0\% after enrichment (three seeds). Retrospective 2023/2024 temporal folds instead worsened by 4.1\%/1.8\% (one seed each). These distinct protocols are not pooled with the main experiment. More records therefore do not guarantee robustness across years.
+
+\textbf{Scope of evidence.} The spatial holdout excludes nearby connected groups, but farm identity and management are not verified. Crop persistence over 2020--2025 is also unconfirmed. Clear-sky selection favours observable months, while SCL class 5 retains soil contributions. Only six monthly inputs, a small search grid, three seeds and one final retrospective year are evaluated. The ablation concerns RF only; uncertainty calibration, other window lengths and prospective out-of-region testing remain necessary. OLEA-PRED and Olive Tree Drought Stress are separate field-data tasks in the broader project; they are not joined to these parcel-month targets and are not claimed as additional satellite training data here.
+
+\textbf{Practical model choice.} For the present retrospective configuration, the GRU is the validation-selected candidate and improves substantially over the measured references. The cheaper boosted trees remain close competitors, particularly on held-out parcels. A deployment decision should be confirmed on newly collected periods and orchards, with errors and uncertainty reported, rather than replacing validation selection with the best observed test rank. The interval matrices in Fig.~\ref{fig:confusion} provide a descriptive view of regression errors only.
+
+\section{Conclusion}
+OliveSmart compares three tree models and three neural architectures on 40\,280 real Sentinel-2 parcel-month observations. A causal chronological protocol, spatial group exclusion, three reference forecasts and complete MAE/RMSE/$R^2$ reporting make the evaluation explicit. The validation-selected GRU reduces temporal RMSE by 22.6\% relative to persistence in the primary run. Repeated seeds, RF ablations and seasonal diagnostics qualify architectural rankings and reveal high-NDVI bias. The results support continued NDVI forecasting research; prospective and agronomic validation are required before claiming operational reliability or water-stress diagnosis.
+
+\section*{Acknowledgment}
+The student authors thank Prof.\ Mohamed Lachgar for his supervision. The authors acknowledge the Figshare dataset contributors and the providers of the public Sentinel-2 archives.
+
+\begin{thebibliography}{99}
+\bibitem{drusch} M. Drusch \textit{et al.}, ``Sentinel-2: ESA's optical high-resolution mission for GMES operational services,'' \textit{Remote Sens. Environ.}, vol. 120, pp. 25--36, 2012, doi: 10.1016/j.rse.2011.11.026.
+\bibitem{cantini} C. Cantini, P. E. Nepi, G. Avola, and E. Riggi, ``Direct and indirect ground estimation of leaf area index to support interpretation of NDVI data from satellite images in hedgerow olive orchards,'' \textit{Smart Agric. Technol.}, vol. 5, Art. no. 100267, 2023, doi: 10.1016/j.atech.2023.100267.
+\bibitem{vasilakos} C. Vasilakos, G. E. Tsekouras, and D. Kavroudakis, ``LSTM-based prediction of Mediterranean vegetation dynamics using NDVI time-series data,'' \textit{Land}, vol. 11, no. 6, Art. no. 923, 2022, doi: 10.3390/land11060923.
+\bibitem{crespo} N. Crespo \textit{et al.}, ``Spatial--temporal dynamics of vegetation indices in response to drought across two traditional olive orchard regions in the Iberian Peninsula,'' \textit{Sensors}, vol. 25, no. 6, Art. no. 1894, 2025, doi: 10.3390/s25061894.
+\bibitem{figshare} Y. Ouassanouan, J. Elfarkh, S. Grich, A. Liblab, and A. Chehbouni, ``Crop and irrigation type dataset for Moroccan agricultural regions: A ground-truth resource for earth observation validation,'' Figshare, dataset, version 2, 2025, doi: 10.6084/m9.figshare.28486022.v2.
+\bibitem{rouse} J. W. Rouse, R. H. Haas, J. A. Schell, and D. W. Deering, ``Monitoring vegetation systems in the Great Plains with ERTS,'' in \textit{Proc. 3rd Earth Resources Technology Satellite-1 Symp.}, NASA SP-351, vol. 1, pp. 309--317, 1974.
+\bibitem{huete} A. R. Huete, ``A soil-adjusted vegetation index (SAVI),'' \textit{Remote Sens. Environ.}, vol. 25, no. 3, pp. 295--309, 1988, doi: 10.1016/0034-4257(88)90106-X.
+\bibitem{roberts} D. R. Roberts \textit{et al.}, ``Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,'' \textit{Ecography}, vol. 40, no. 8, pp. 913--929, 2017, doi: 10.1111/ecog.02881.
+\bibitem{breiman} L. Breiman, ``Random forests,'' \textit{Mach. Learn.}, vol. 45, pp. 5--32, 2001, doi: 10.1023/A:1010933404324.
+\bibitem{chen} T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \textit{Proc. ACM SIGKDD}, pp. 785--794, 2016, doi: 10.1145/2939672.2939785.
+\bibitem{ke} G. Ke \textit{et al.}, ``LightGBM: A highly efficient gradient boosting decision tree,'' in \textit{Advances in Neural Information Processing Systems}, vol. 30, pp. 3146--3154, 2017.
+\bibitem{lstm} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \textit{Neural Comput.}, vol. 9, no. 8, pp. 1735--1780, 1997, doi: 10.1162/neco.1997.9.8.1735.
+\bibitem{gru} K. Cho \textit{et al.}, ``Learning phrase representations using RNN encoder--decoder for statistical machine translation,'' in \textit{Proc. EMNLP}, pp. 1724--1734, 2014, doi: 10.3115/v1/D14-1179.
+\bibitem{adamw} I. Loshchilov and F. Hutter, ``Decoupled weight decay regularization,'' in \textit{Proc. ICLR}, 2019, arXiv:1711.05101.
+\end{thebibliography}
+\end{document}

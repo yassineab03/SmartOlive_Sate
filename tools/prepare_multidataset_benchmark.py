@@ -73,7 +73,7 @@ def temporal(name, df, features, target, length, horizon, kind, description,
                         continue
                 records.append(dict(x=x,y=y,unit=unit,split='independent' if unit in holdout else split,
                     input_start=str(window.time.iloc[0]),input_end=str(window.time.iloc[-1]),
-                    target_time=str(future.time)))
+                    target_time=str(future.time),last_input_measurement=str(window.measured_at.iloc[-1]) if 'measured_at' in window else str(window.time.iloc[-1]),target_measurement=str(future.measured_at) if 'measured_at' in future else str(future.time)))
     return save_task(name,records,features,kind,description,source,
                      limits+[f'70/15/15 calendar boundaries: {t1}, {t2}.',
                      f'Window length {length}, horizon {horizon} observations, stride {stride}.',
@@ -82,21 +82,30 @@ def temporal(name, df, features, target, length, horizon, kind, description,
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
     manifests = []
-    # CSIC hourly series from prior audited real raw data. NaNs remain NaNs.
-    d = pd.read_csv(ROOT/'data/processed/benchmark/csic_hourly.csv')
-    d['time'] = pd.to_datetime(d.hour_end)
-    d['unit'] = d.station
-    features = ['Tª Ambiente','·Hd Ambiente']+[f'Hd {n:02} cm' for n in range(5,76,10)]
-    manifests.append(temporal('csic_moisture',d,features,'Hd 25 cm',24,24,'regression',
-        'Soil moisture at 25 cm, forecast 24 hours ahead from previous 24 hours; daily forecast origins.',
-        ['https://doi.org/10.20350/digitalCSIC/18491'],
-        ['One orchard and one annual cycle; not an independent-orchard validation.',
-         'Held-out mineral stations vs compost training stations confound station transfer and fertilisation.',
-         'Window stride 24 hours limits overlapping origins; statistical independence is not implied.'],
-        stride=24,holdout={'Control 60','RDC 62','Secano 46'}))
+    # Reuse the CURRENT verified 6-month Sentinel task, not the obsolete 2024 task.
+    import shutil
+    satellite=ROOT/'data/processed/model_inputs_sentinel/sentinel_ndvi'
+    m=json.loads((satellite/'manifest.json').read_text(encoding='utf-8'))
+    destination=OUT/'sentinel_ndvi'
+    destination.mkdir(exist_ok=True)
+    for filename,expected in m['files_sha256'].items():
+        assert hashlib.sha256((satellite/filename).read_bytes()).hexdigest()==expected
+        shutil.copy2(satellite/filename,destination/filename)
+    shutil.copy2(satellite/'manifest.json',destination/'manifest.json')
+    manifests.append(m)
+    audit={}
+    for record in json.loads((ROOT/'data/raw/benchmark/download_audit.json').read_text(encoding='utf-8')):
+        algo,expected=record['checksum'].split(':')
+        assert hashlib.new(algo,(ROOT/record['file']).read_bytes()).hexdigest()==expected
     # Fes: retain timestamp chronology; week grouping prevents splitting one campaign.
     d = pd.read_excel(ROOT/'data/raw/benchmark/drought/Growth.xlsx')
     d['time'] = pd.to_datetime(d.Date).dt.to_period('W').dt.start_time
+    audit['drought']=dict(rows=len(d),trees=int(d.Olive_ID.nunique()),
+        first=str(pd.to_datetime(d.Date).min()),last=str(pd.to_datetime(d.Date).max()),
+        weeks=int(d.time.nunique()),duplicate_tree_weeks=int(d.duplicated(['Olive_ID','time']).sum()))
+    if d.duplicated(['Olive_ID','time']).any():
+        raise ValueError('Repeated tree/week; inspect campaigns before preparing')
+    d['measured_at']=pd.to_datetime(d.Date)
     d['unit'] = d.Olive_ID
     d['regime'] = d['Irrigation Regime'].astype(str).str.rstrip('%').astype(float)
     d['class'] = d.regime.map({0.:0,25.:1,50.:2,100.:3})
@@ -114,38 +123,24 @@ def main():
         ('drought_irrigation','class','classification','Experimental irrigation regime (0/25/50/100 percent); NOT a physiological stress diagnosis.')]:
         manifests.append(temporal(name,d,features,target,2,1,kind,desc,
             ['https://doi.org/10.17632/22j26tpk63.1'],common,max_gap_days=8,holdout=holdout))
-    # Sentinel: all geometrically valid, non-intercropped, documented olive parcels.
-    inv = pd.read_csv(ROOT/'data/processed/olive_parcels_inventory.csv')
-    ids = inv.loc[inv.geometry_valid.eq(True)&inv.mixed_crop.eq(False),'parcel_id']
-    d = pd.read_csv(ROOT/'data/processed/olive_reference_series_2024.csv')
-    d = d[d.parcel_id.isin(ids)].copy()
-    d['time'] = pd.to_datetime(d.date)
-    d['unit'] = d.parcel_id
-    # Published bands are on a common provider scale; train-only scaling in runner.
-    d['gap_days'] = d.sort_values('time').groupby('unit').time.diff().dt.total_seconds()/86400
-    d['day_sin'] = np.sin(2*np.pi*d.time.dt.dayofyear/365.25)
-    d['day_cos'] = np.cos(2*np.pi*d.time.dt.dayofyear/365.25)
-    features=['NDVI','B4','B8','B11','B12','gap_days','day_sin','day_cos']
-    manifests.append(temporal('sentinel_ndvi',d,features,'NDVI',3,1,'regression',
-        'NDVI at next available acquisition from three previous acquisitions; irregular horizon recorded in samples.csv.',
-        ['https://doi.org/10.6084/m9.figshare.28486022.v2'],
-        ['Published Sentinel-2 series lack local pixel cloud QA; temporal prediction is not stress detection.',
-         'Crop documented at visit, not every acquisition; one year only.',
-         'Held-out parcels may share farms/scenes; no verified farm/basin independence.'],max_gap_days=35))
     # OLEA-PRED has no sufficient repeated temporal measurements: honest ML-only task.
     p=ROOT/'data/raw/benchmark/olea_pred/Field_DATA/SPAD_&_Yield.xlsx'
     records=[]
+    audit['olea_pred']={}
     for sheet in pd.ExcelFile(p).sheet_names:
         g=pd.read_excel(p,sheet_name=sheet)
         spad=next(c for c in g if 'SPAD' in c)
+        raw_count=len(g)
         g['target']=pd.to_numeric(g['Yield (kg)'],errors='coerce')
         g=g.dropna(subset=['target',spad]).copy()
-        units=sorted(g.Tree.astype(str),key=digest)
+        g['tree_key']=g.Tree.astype(str)
+        audit['olea_pred'][sheet]=dict(trees=raw_count,usable_yields=len(g),missing_yields=raw_count-len(g),columns=list(g.columns))
+        units=sorted(g.tree_key,key=digest)
         a,b=int(len(units)*.7),int(len(units)*.85)
         splits={u:('train' if i<a else 'validation' if i<b else 'test') for i,u in enumerate(units)}
         for _,row in g.iterrows():
-            records.append(dict(x=[[float(row[spad])]],y=float(row.target),unit=sheet+'_'+str(row.Tree),
-                split='independent' if sheet=='FBS' else splits[str(row.Tree)],
+            records.append(dict(x=[[float(row[spad])]],y=float(row.target),unit=sheet+'_'+row.tree_key,
+                split='independent' if sheet=='FBS' else splits[row.tree_key],
                 input_start='2023-10-02' if sheet=='Settat' else '2023-10-05',
                 input_end='2023-10-02' if sheet=='Settat' else '2023-10-05',target_time='harvest_2023_date_unspecified'))
     manifests.append(save_task('olea_yield',records,['first_october_SPAD'],'cross_sectional_regression',
@@ -156,6 +151,7 @@ def main():
          'FBS is a separate orchard external test; different yield distribution.',
          'LSTM/GRU/CNN-LSTM inapplicable: no adequate repeated series; report N/A.',
          'Missing yield x excluded, never converted to zero; no unverified soil/tree joins.']))
+    (OUT/'source_audit.json').write_text(json.dumps(audit,indent=2,ensure_ascii=False),encoding='utf-8')
     (OUT/'suite_manifest.json').write_text(json.dumps(manifests,indent=2,ensure_ascii=False),encoding='utf-8')
 
 if __name__=='__main__':

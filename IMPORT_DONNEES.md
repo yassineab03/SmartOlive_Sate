@@ -1,5 +1,15 @@
 # Import des oliveraies documentées
 
+## Enrichissement versionné 2020–2025
+
+`tools/enrich_satellite_dataset.py` conserve le CSV 2021–2025 et produit une nouvelle version dans `data/processed/sentinel_enriched_2020_2025/`. 2020 est recherché dans la même collection C1 ; seuls les emplacements 2022 sans mesure valide sont complétés via Planetary Computer. Les facteurs BOA_QUANTIFICATION_VALUE et BOA_ADD_OFFSET sont lus dans le XML produit et conservés avec SHA-256. Les liens SAS publics restent en mémoire, hors des métadonnées sauvegardées. La QA conserve les mêmes critères de 60 % de pixels valides, SCL 4/5 et neuf pixels minimum.
+
+Le contrôle sur 48 couples parcelle-date valide la cohérence entre sources (écart NDVI moyen environ 0,0022) et compare aussi rouge, proche infrarouge et SAVI. Cela ne constitue pas une vérité terrain de stress. `tools/verify_improved_satellite.py` vérifie la conservation de la référence, les empreintes et les séquences causales. L'état partiel/complet est explicite dans `status.json` ; aucune version partielle n'est activée dans les notebooks.
+
+## Ajout Drought Stress et OLEA-PRED
+
+`tools/import_benchmark_sources.py` récupère Growth.xlsx (Mendeley 22j26tpk63, version 1), Field_DATA.rar et Shapefiles.rar (Zenodo 10920137). Les manifestes fournisseurs, licences et empreintes vérifiées restent dans `data/raw/benchmark/`. L'import concerne les mesures tabulaires et géométries, pas les grosses archives EO/UAV/RGB. Les notebooks 01/02 préparent et comparent quatre tâches séparées. Les régimes d'irrigation constituent des traitements expérimentaux, pas des diagnostics de stress. Voir le README pour les effectifs et limites spécifiques ; OLEA-PRED est un complément transversal ML, pas une série DL.
+
 ## Extension multi-temporelle à 563 parcelles (2021–2025)
 
 L'extension mensuelle se trouve dans `data/processed/sentinel_history_2021_2025/`. Le fichier `status.json` donne l'état réel, le nombre d'observations acceptées et les erreurs éventuelles. Le calendrier théorique contient 563 × 60 = 33 780 emplacements ; les valeurs sans acquisition exploitable restent manquantes.
