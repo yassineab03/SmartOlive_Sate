@@ -5,6 +5,27 @@ on:
   push:
     branches: [dev, main, monorepo-structure, 'feature/**']
 jobs:
+  auth-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate CI credentials
+        shell: pwsh
+        run: ./scripts/setup-env.ps1
+      - name: Build, run Maven security tests and start auth
+        run: docker compose --profile auth up -d --build --wait --wait-timeout 180
+      - name: Test PostgreSQL-backed authentication and persisted keys
+        run: python scripts/check_auth_api.py
+      - name: Show health status
+        if: always()
+        run: docker compose --profile auth ps
+      - name: Stop containers and retain volumes
+        if: always()
+        run: docker compose --profile auth down
   database-checks:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,5 @@
+# Explicitly opt in to bootstrap/automatic key generation for local development.
+app:
+  generate-keys: true
+  bootstrap:
+    enabled: true

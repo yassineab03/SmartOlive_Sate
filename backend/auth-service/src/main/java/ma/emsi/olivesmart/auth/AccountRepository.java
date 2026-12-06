@@ -1,0 +1,59 @@
+package ma.emsi.olivesmart.auth;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import static ma.emsi.olivesmart.auth.Accounts.*;
+
+@Repository
+class AccountRepository {
+    private final JdbcTemplate jdbc;
+    AccountRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final RowMapper<User> users = (rs, row) -> new User(rs.getObject("id", UUID.class),
+            rs.getString("email"), rs.getString("display_name"), rs.getString("password_hash"),
+            Role.valueOf(rs.getString("role")), rs.getBoolean("enabled"));
+    Optional<User> byEmail(String email) {
+        return jdbc.query("SELECT * FROM auth_users WHERE email = ?", users, email).stream().findFirst();
+    }
+    Optional<User> byId(UUID id) {
+        return jdbc.query("SELECT * FROM auth_users WHERE id = ?", users, id).stream().findFirst();
+    }
+    void insertUser(User user, Instant now) {
+        jdbc.update("INSERT INTO auth_users(id,email,display_name,password_hash,role,enabled,created_at) VALUES (?,?,?,?,?,?,?)",
+                user.id(), user.email(), user.displayName(), user.passwordHash(), user.role().name(), user.enabled(), Timestamp.from(now));
+    }
+    void insertFamily(UUID id, UUID user, Instant now, Instant expiry) {
+        jdbc.update("INSERT INTO auth_refresh_families(id,user_id,created_at,expires_at) VALUES (?,?,?,?)", id, user, Timestamp.from(now), Timestamp.from(expiry));
+    }
+    Family lockFamily(UUID id) {
+        return jdbc.queryForObject("SELECT * FROM auth_refresh_families WHERE id = ? FOR UPDATE", (rs, row) -> {
+            Timestamp revoked = rs.getTimestamp("revoked_at");
+            return new Family(rs.getObject("id",UUID.class), rs.getObject("user_id",UUID.class),
+                    rs.getTimestamp("expires_at").toInstant(), revoked == null ? null : revoked.toInstant());
+        }, id);
+    }
+    void insertRefresh(UUID family, String hash, Instant now, Instant expiry) {
+        jdbc.update("INSERT INTO auth_refresh_tokens(id,family_id,token_hash,created_at,expires_at) VALUES (?,?,?,?,?)",
+                UUID.randomUUID(), family, hash, Timestamp.from(now), Timestamp.from(expiry));
+    }
+    Optional<Refresh> byHash(String hash) {
+        return jdbc.query("SELECT * FROM auth_refresh_tokens WHERE token_hash = ?", (rs, row) -> {
+            Timestamp consumed = rs.getTimestamp("consumed_at");
+            return new Refresh(rs.getObject("id",UUID.class), rs.getObject("family_id",UUID.class),
+                    rs.getTimestamp("expires_at").toInstant(), consumed == null ? null : consumed.toInstant());
+        }, hash).stream().findFirst();
+    }
+    void consume(UUID id, Instant now) {
+        jdbc.update("UPDATE auth_refresh_tokens SET consumed_at = ? WHERE id = ?", Timestamp.from(now), id);
+    }
+    void revoke(UUID family, Instant now) {
+        jdbc.update("UPDATE auth_refresh_families SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ?", Timestamp.from(now), family);
+    }
+    void purgeExpired(Instant before) {
+        jdbc.update("DELETE FROM auth_refresh_families WHERE expires_at < ?", Timestamp.from(before));
+    }
+}

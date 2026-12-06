@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:auth;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: test-only
+app:
+  key-directory: ./target/test-keys
+  generate-keys: true
+  login-account-limit: 1000
+  login-ip-limit: 1000
+  bootstrap:
+    enabled: false

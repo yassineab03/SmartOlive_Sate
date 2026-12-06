@@ -3,8 +3,9 @@
 ## Choix retenu
 
 Le 6 décembre 2026, l'équipe a retenu Spring Boot et Spring Security avec un
-service d'authentification dédié. Ce document décrit la conception ; aucun
-serveur d'authentification n'est encore implémenté.
+service d'authentification dédié. L'implémentation se trouve dans
+`backend/auth-service/`, avec migrations Flyway, tests et profil Docker `auth`.
+La gateway et l'intégration frontend restent à développer.
 
 ```text
 Next.js → API Gateway → auth-service → base des comptes
@@ -32,7 +33,7 @@ lui seul accès à toutes les parcelles : orchard-service vérifie la relation
 entre l'utilisateur et l'exploitation ou la parcelle. L'identifiant utilisateur
 provient du jeton validé, pas d'un champ libre envoyé par le navigateur.
 
-## Contrat proposé, à préciser avant implémentation
+## Contrat implémenté
 
 | Méthode | Route via la gateway | Résultat attendu |
 |---|---|---|
@@ -40,26 +41,39 @@ provient du jeton validé, pas d'un champ libre envoyé par le navigateur.
 | POST | /api/auth/refresh | Renouveler la session avec un jeton de renouvellement valide |
 | POST | /api/auth/logout | Révoquer la session de renouvellement |
 | GET | /api/auth/me | Retourner l'identité et les rôles de l'utilisateur authentifié |
+| POST | /api/auth/users | Créer un compte, réservé à un administrateur actif |
+| GET | /api/auth/.well-known/jwks.json | Distribuer la clé publique de validation |
 
-La création des comptes, leur désactivation et la récupération des mots de passe
-devront aussi être définies. Aucun client ne peut s'attribuer un rôle privilégié.
+La création des comptes est réservée à l'administrateur ; il n'y a pas
+d'inscription publique. Les écrans de gestion, la route de désactivation et la
+récupération des mots de passe restent à développer. L'état désactivé est déjà
+respecté à la connexion, au renouvellement et dans `/me`.
+Le contrat OpenAPI est dans `backend/auth-service/openapi.yaml`.
 
-Les mots de passe seront hachés avec un PasswordEncoder adaptatif. Les JWT
-d'accès auront une courte durée de vie et une signature asymétrique : clé
+Les mots de passe sont hachés avec le PasswordEncoder PBKDF2 de Spring Security.
+Les JWT d'accès durent 15 minutes et ont une signature asymétrique RSA : clé
 privée dans auth-service, clés publiques pour la vérification. Spring Security
 Resource Server assurera la validation des jetons dans les services Spring,
 avec contrôle de la signature, de l'expiration, de l'émetteur et de l'audience.
-La rotation des clés et la distribution des clés publiques doivent être prévues.
+JWKS distribue la clé publique. La clé privée est persistée dans un volume local,
+générée automatiquement seulement dans le mode local. La rotation avec
+chevauchement de plusieurs clés publiques reste à implémenter.
 
-Les jetons de renouvellement seront opaques, rotatifs et stockés sous forme
-d'empreinte en base. La déconnexion révoque le renouvellement ; un JWT d'accès
+Les jetons de renouvellement sont opaques, rotatifs et stockés sous forme
+d'empreinte SHA-256 en base. Chaque session a une échéance absolue de sept jours.
+Le rejeu d'un ancien jeton révoque sa famille ; les appels concurrents sont
+sérialisés par verrouillage PostgreSQL. Le client doit éviter les renouvellements
+concurrents. La déconnexion révoque le renouvellement ; un JWT d'accès
 déjà émis reste valable jusqu'à son expiration, sauf mécanisme de révocation
-supplémentaire. La gestion des sessions simultanées devra être explicitée.
+supplémentaire. Deux connexions distinctes créent des familles indépendantes.
 
 La stratégie de session Next.js reste à choisir avant l'implémentation : BFF ou
 cookies sécurisés, protections CSRF adaptées, règles CORS et HTTPS hors du poste
 local. Aucun stockage de jeton dans le navigateur n'est imposé par cette structure.
-Limiter les tentatives de connexion et ne jamais journaliser mots de passe ou jetons.
+La connexion est limitée en mémoire par compte et adresse (10 et 60 tentatives
+par minute). Cette limitation est locale à l'instance et ignore les en-têtes de
+proxy non fiables ; elle devra évoluer avec le déploiement. Les mots de passe et
+jetons ne sont pas journalisés par l'application.
 
 Cette API d'authentification applicative n'est pas présentée comme un serveur
 OAuth2/OIDC complet. Si ces protocoles deviennent nécessaires, utiliser une
@@ -71,8 +85,14 @@ auth-service possède une base PostgreSQL dédiée, avec son propre utilisateur.
 Les autres services n'accèdent pas à ses tables. Les clés privées et vrais secrets
 restent hors de Git et ne sont pas remplacés par les valeurs d'exemple du dépôt.
 
-Les tests d'implémentation devront couvrir : connexion acceptée et refusée,
-jetons expirés ou invalides, renouvellement et révocation, accès interdit à une
-parcelle d'un autre utilisateur et absence d'élévation de rôle.
+Les tests couvrent connexion acceptée et refusée, JWT expirés ou invalides,
+émetteur/audience, absence d'élévation de rôle, rotation/révocation et rejeu
+concurrent. Les tests HTTP PostgreSQL vérifient aussi la persistance des clés,
+des comptes et des sessions après recréation du conteneur. L'autorisation sur
+une parcelle sera testée avec orchard-service lors de son implémentation.
+
+Démarrage : `scripts/setup-auth.ps1`, puis
+`docker compose --profile auth up -d --build --wait`.
+Consulter `backend/auth-service/README.md` pour les identifiants locaux et le détail.
 
 Référence de configuration : [Spring Security — validation des JWT](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html).

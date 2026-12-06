@@ -69,14 +69,25 @@ docker compose up -d --wait
 docker compose exec -T postgres bash /opt/olivesmart/check-access.sh
 ```
 
-Le script crée `.env` avec quatre mots de passe aléatoires sans écraser un fichier
+Le script crée `.env` avec cinq mots de passe aléatoires sans écraser un fichier
 existant. Il ne se lance qu'à la première préparation. PostgreSQL/PostGIS possède
 un volume persistant et trois bases avec des comptes distincts pour auth, orchard
 et analysis. [Guide Docker et connexions](docs/ENVIRONNEMENT_DOCKER.md).
 
-Les applications web et microservices restent à implémenter. Compose démarre
-uniquement l'infrastructure de données. Les protections GitHub et les contrats
-API restent à configurer. Voir [les priorités](docs/PRIORITES.md).
+## Authentification
+
+Le service Spring Boot d'authentification est implémenté. Pour l'ajouter aux bases :
+
+```powershell
+.\scripts\setup-auth.ps1
+docker compose --profile auth up -d --build --wait
+```
+
+API locale : `http://localhost:8081`. Le profil local crée l'administrateur défini
+dans `.env`. Les mots de passe et clés ne sont pas versionnés.
+[Démarrage, contrat et tests auth-service](backend/auth-service/README.md).
+Les applications web, la gateway et les autres services restent à implémenter.
+Voir [les priorités](docs/PRIORITES.md).
 
 Authentification retenue : **Spring Boot + Spring Security**, avec un
 `auth-service` dédié et des JWT signés. Le service possède les comptes et les

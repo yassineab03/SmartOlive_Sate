@@ -9,8 +9,17 @@ Les comptes applicatifs ne sont pas superutilisateurs et ne peuvent ni créer
 d'autres bases ou rôles, ni se connecter aux bases des autres services.
 PostGIS est activé dans la base orchard. Aucune donnée IA n'est importée ici.
 
-Les applications Next.js, Spring Boot et FastAPI ne sont pas encore démarrées
-par Compose. Le service d'authentification utilisera Spring Security.
+Le lancement par défaut démarre seulement la base. Le profil `auth` ajoute
+auth-service, implémenté avec Spring Security :
+
+```powershell
+.\scripts\setup-auth.ps1
+docker compose --profile auth up -d --build --wait
+```
+
+Il expose l'API sur `127.0.0.1:8081` et conserve sa clé RSA dans le volume
+`olivesmart_auth_keys`. [Guide auth-service](../backend/auth-service/README.md).
+Les autres applications ne sont pas encore démarrées par Compose.
 
 ## Premier démarrage sur Windows
 
@@ -26,7 +35,8 @@ docker compose ps
 docker compose exec -T postgres bash /opt/olivesmart/check-access.sh
 ```
 
-Le script génère quatre mots de passe aléatoires dans `.env`, sans les afficher.
+Le script génère cinq mots de passe aléatoires dans `.env`, sans les afficher
+(quatre pour les comptes de bases et un pour l'administrateur applicatif local).
 Il refuse d'écraser un `.env` existant. Si la politique PowerShell bloque le
 script local, on peut le lancer pour cette invocation avec :
 
@@ -35,7 +45,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-env.ps1
 ```
 
 Alternative manuelle : copier `.env.example` vers `.env`, puis remplacer les
-quatre mots de passe avant le premier lancement. Sur Linux/macOS, utiliser
+cinq mots de passe avant le premier lancement. Sur Linux/macOS, utiliser
 `cp .env.example .env` et modifier ces valeurs. Ne pas committer ni partager `.env`.
 Le contrôle `config --quiet` valide le fichier sans afficher les mots de passe.
 

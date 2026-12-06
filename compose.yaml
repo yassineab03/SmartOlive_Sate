@@ -1,6 +1,35 @@
 name: olivesmart
 
 services:
+  auth-service:
+    profiles: [auth]
+    build:
+      context: ./backend/auth-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      AUTH_DB_URL: jdbc:postgresql://postgres:5432/${AUTH_DB:-auth}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_app}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env}
+      AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8081}
+      AUTH_AUDIENCE: olivesmart-api
+      AUTH_KEY_DIRECTORY: /var/lib/olivesmart/keys
+      AUTH_BOOTSTRAP_ADMIN_EMAIL: ${AUTH_BOOTSTRAP_ADMIN_EMAIL:-admin@olivesmart.local}
+      AUTH_BOOTSTRAP_ADMIN_PASSWORD: ${AUTH_BOOTSTRAP_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${AUTH_PORT:-8081}:8080"
+    volumes:
+      - auth_keys:/var/lib/olivesmart/keys
+    healthcheck:
+      test: [CMD, java, -cp, /opt/healthcheck, Healthcheck]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 45s
+
   postgres:
     image: postgis/postgis:16-3.5
     restart: unless-stopped
@@ -34,3 +63,4 @@ services:
 
 volumes:
   postgres_data:
+  auth_keys:
