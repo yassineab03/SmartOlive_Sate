@@ -24,10 +24,23 @@ from rasterio.windows import from_bounds, Window, transform as window_transform
 from rasterio.features import geometry_mask
 from rasterio.enums import Resampling
 from shapely.geometry import shape
+from urllib.parse import urlparse
 
 ROOT=Path(__file__).resolve().parents[1]
 COLLECTION='sentinel-2-c1-l2a'
 API='https://earth-search.aws.element84.com/v1/search'
+SAS_TOKENS={}
+
+def asset_url(item,key):
+    """Sign public Planetary Computer assets in memory only; retain unsigned provenance."""
+    url=item['assets'][key]['href']
+    if item.get('provider')!='planetary_computer':return url
+    parsed=urlparse(url);account=parsed.hostname.split('.')[0];container=parsed.path.split('/')[1]
+    cache_key=(account,container)
+    if cache_key not in SAS_TOKENS:
+        response=client().get(f'https://planetarycomputer.microsoft.com/api/sas/v1/token/{account}/{container}',timeout=40)
+        response.raise_for_status();SAS_TOKENS[cache_key]=response.json()['token']
+    return url+'?'+SAS_TOKENS[cache_key]
 
 def atomic_replace(temp,path):
     """Keep the old file intact while retrying transient Windows sharing locks."""
@@ -94,7 +107,7 @@ def extract(item,parcels,raw,config):
             GDAL_HTTP_TIMEOUT=60,GDAL_HTTP_MAX_RETRY=2,GDAL_HTTP_RETRY_DELAY=1,
             GDAL_HTTP_IPRESOLVE='V4',VSI_CACHE=True,GDAL_CACHEMAX=64_000_000):
         # Open SCL first: spectral reads are unnecessary for cloud-rejected parcels.
-        with rasterio.open(item['assets']['scl']['href']) as qa:
+        with rasterio.open(asset_url(item,'scl')) as qa:
             projected=parcels.to_crs(qa.crs)
             red=None;nir=None
             try:
@@ -136,8 +149,8 @@ def extract(item,parcels,raw,config):
                         patch_prefix=prefix,patch_file=str(patches.relative_to(ROOT)))
                     if accepted:
                         if red is None:
-                            red=rasterio.open(item['assets']['red']['href'])
-                            nir=rasterio.open(item['assets']['nir']['href'])
+                            red=rasterio.open(asset_url(item,'red'))
+                            nir=rasterio.open(asset_url(item,'nir'))
                         bands={}
                         for key,src in [('red',red),('nir',nir)]:
                             outside=(window.col_off<0 or window.row_off<0 or

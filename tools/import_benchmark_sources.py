@@ -4,6 +4,7 @@ import hashlib
 import json
 import requests
 import subprocess
+from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,24 +42,15 @@ def main():
         audit.append(dict(source=source, file=str(path.relative_to(ROOT)), url=url,
                           checksum=f'{algo}:{actual}', bytes=path.stat().st_size))
         print(name, 'verified', path.stat().st_size, flush=True)
-    # CSIC: the deposited CSVs provide a full year of real olive sensor data.
-    csic = out / 'csic_olive'
-    csic.mkdir(exist_ok=True)
-    url = 'https://digital.csic.es/bitstream/10261/435580/1/Repositorio.rar'
-    archive = csic / 'Repositorio.rar'
-    if not archive.exists():
-        response = requests.get(url, timeout=120)
-        response.raise_for_status()
-        archive.write_bytes(response.content)
-    checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
-    expected = 'a8cf7339ab0906774f458e958219e49496e455c7576a6ac1a0f5a51a7a567a1c'
-    if checksum != expected:
-        raise ValueError('CSIC archive changed; review provenance before using it')
-    # Windows bsdtar supports RAR; extract only the publisher's known CSV/R files.
-    subprocess.run(['tar', '-xf', str(archive), '-C', str(csic)], check=True)
-    audit.append(dict(source='csic_olive', file=str(archive.relative_to(ROOT)),
-                      url=url, checksum='sha256:'+checksum, bytes=archive.stat().st_size,
-                      checksum_origin='local first retrieval; not publisher-supplied'))
+    for name in ['Field_DATA.rar', 'Shapefiles.rar']:
+        archive=out/'olea_pred'/name
+        names=subprocess.run(['tar','-tf',str(archive)],capture_output=True,text=True,check=True).stdout.splitlines()
+        for member in names:
+            if not (archive.parent/member).resolve().is_relative_to(archive.parent.resolve()):
+                raise ValueError('Unsafe archive entry')
+        subprocess.run(['tar','-xf',str(archive),'-C',str(archive.parent)],check=True)
+    for record in audit:
+        record.update(retrieved_utc=datetime.now(timezone.utc).isoformat(),license='CC BY 4.0')
     (out / 'download_audit.json').write_text(json.dumps(audit, indent=2), encoding='utf-8')
 
 if __name__ == '__main__':

@@ -132,14 +132,27 @@ def table(df):
     return df.to_html(index=False,float_format=lambda x:f'{x:.4f}',border=0)
 
 def main():
+    global SEED
     parser=argparse.ArgumentParser()
-    parser.add_argument('--run',default='multisource_20261103')
+    parser.add_argument('--run',default='multisource_'+time.strftime('%Y%m%d_%H%M%S'))
     parser.add_argument('--tasks',nargs='*')
+    parser.add_argument('--data-dir',default='data/processed/multidataset')
+    parser.add_argument('--seed',type=int,default=42)
+    parser.add_argument('--epoch-caps',type=int,nargs='+',default=[50,100,150])
     args=parser.parse_args()
+    SEED=args.seed
+    if any(cap<1 for cap in args.epoch_caps):raise ValueError('Invalid epoch cap')
+    input_root=(ROOT/args.data_dir).resolve()
     out=ROOT/'outputs/benchmarks'/args.run
+    if out.exists() and ((out/'comparison.csv').exists() or any(out.glob('*/completed.json'))):
+        raise FileExistsError('Experiment already contains results. Choose a new RUN_NAME; never reuse models with changed inputs.')
     out.mkdir(parents=True,exist_ok=True)
     torch.set_num_threads(2)
-    manifests=json.loads((ROOT/'data/processed/multidataset/suite_manifest.json').read_text(encoding='utf-8'))
+    manifests=json.loads((input_root/'suite_manifest.json').read_text(encoding='utf-8'))
+    if args.tasks:
+        unknown=set(args.tasks)-{m['name'] for m in manifests}
+        if unknown:raise ValueError(f'Unknown tasks: {unknown}')
+        manifests=[m for m in manifests if m['name'] in args.tasks]
     versions={p:importlib.metadata.version(p) for p in ['numpy','pandas','scikit-learn','torch','xgboost','lightgbm']}
     rows=[]; trial_rows=[]; sections=[]
     for manifest in manifests:
@@ -151,7 +164,7 @@ def main():
             rows.extend(json.loads((dest/'completed.json').read_text()))
             continue
         dest.mkdir(exist_ok=True)
-        folder=ROOT/'data/processed/multidataset'/name
+        folder=input_root/name
         for file,checksum in manifest['files_sha256'].items():
             assert hashlib.sha256((folder/file).read_bytes()).hexdigest()==checksum
         print('START',name,flush=True)
@@ -161,6 +174,9 @@ def main():
         y={s:data['y_'+s] for s in splits}
         classification=manifest['kind']=='classification'
         classes=len(np.unique(y['train'])) if classification else 1
+        if classification:
+            assert np.array_equal(np.unique(y['train']),np.arange(classes))
+        (dest/'input_manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False),encoding='utf-8')
         scaler=StandardScaler().fit(raw['train'].reshape(-1,raw['train'].shape[-1]))
         X={s:scaler.transform(v.reshape(-1,v.shape[-1])).reshape(v.shape).astype(np.float32) for s,v in raw.items()}
         ys=StandardScaler().fit(y['train'].reshape(-1,1)) if not classification else None
@@ -191,6 +207,8 @@ def main():
                 frame['predicted']=p.argmax(1) if classification else p
                 if classification:
                     for k in range(classes):frame[f'probability_{k}']=p[:,k]
+                    cm=confusion_matrix(y[split],p.argmax(1),labels=np.arange(classes))
+                    pd.DataFrame(cm,index=['0%','25%','50%','100%'],columns=['0%','25%','50%','100%']).to_csv(dest/f'{label}_{split}_confusion.csv')
                 frame.to_csv(dest/f'{label}_{split}_predictions.csv',index=False)
                 plot_predictions(y[split],p,classification,dest/f'{label}_{split}.png',f'{name} | {label} | {split}')
             print(name,label,'val',round(validation_objective,5),flush=True)
@@ -229,7 +247,7 @@ def main():
             evaluate(family,predict,elapsed,search,score,params)
         if manifest['kind']!='cross_sectional_regression':
             for family in ['LSTM','GRU','CNN-LSTM']:
-                for cap in [50,100,150]:
+                for cap in args.epoch_caps:
                     best=None; tuning_start=time.perf_counter()
                     for hidden,lr in [(16,.001),(32,.003)]:
                         model,history,best_epoch,elapsed=train_dl(family,hidden,lr,cap,X,yscaled,classification,classes)
@@ -261,11 +279,13 @@ def main():
                     evaluate(label,predict,elapsed,search,score,params,dict(best_epoch=best_epoch,epochs_run=len(history)))
         (dest/'completed.json').write_text(json.dumps(local,indent=2),encoding='utf-8')
         rows.extend(local)
+    if not rows:
+        raise ValueError('No task selected')
     results=pd.DataFrame(rows)
     results.to_csv(out/'comparison.csv',index=False)
     pd.DataFrame(trial_rows).to_csv(out/'hyperparameter_trials.csv',index=False)
     protocol=dict(seed=SEED,versions=versions,python=platform.python_version(),platform=platform.platform(),
-        epoch_caps=[50,100,150],dl_configs=[dict(hidden=16,lr=.001),dict(hidden=32,lr=.003)],
+        epoch_caps=args.epoch_caps,dl_configs=[dict(hidden=16,lr=.001),dict(hidden=32,lr=.003)],
         selection='Minimum validation RMSE or maximum validation macro F1. Test never used in tuning.',
         timing='Training and search wall times; median of five warm test batch predictions per sample; CPU, 2 threads.',
         limitations='Single seed, small tuning grid; no statistical superiority claim. Data tasks cannot be pooled or ranked by raw metrics.',
@@ -308,11 +328,10 @@ def main():
     body+=['<h2>Interprétation scientifique pour OliveSmart</h2>',
         '<p>Aucun meilleur modèle universel ne peut être déduit de cibles différentes. Utiliser le modèle sélectionné '
         'pour chaque tâche, puis vérifier son gain sur la baseline sur le test réservé et les unités exclues. '
-        'Une baseline sélectionnée ou un R² négatif signifie que les modèles complexes ne justifient pas leur coût sur cette tâche. '
-        'Les régimes d’irrigation de Fès ne valident pas un diagnostic agronomique. '
-        'OLEA-PRED fournit le seul test sur un autre verger dans ce benchmark, mais ses effectifs sont très petits '
-        'et sa cible diffère de celles du satellite et du CSIC. Il faut davantage de vergers labellisés et plusieurs années '
-        'pour choisir scientifiquement un détecteur de stress utilisable en production.</p>']
+        'Une baseline sélectionnée ou un R² négatif invite à vérifier la valeur ajoutée et la généralisation. '
+        'Les cibles de végétation ou traitements expérimentaux ne valident pas un diagnostic de stress hydrique. '
+        'Il faut davantage de vergers labellisés, plusieurs saisons et une évaluation réellement indépendante '
+        'avant de conclure à une fiabilité en production.</p>']
     (out/'rapport.html').write_text('<!doctype html><html lang="fr"><meta charset="utf-8"><title>OliveSmart multi-datasets</title>'
         '<style>body{font:15px system-ui;max-width:1400px;margin:35px auto;padding:20px;color:#16352b}table{border-collapse:collapse;font-size:12px}th,td{padding:7px;border-bottom:1px solid #ddd}img{max-width:100%;display:block;margin:25px 0}h2{margin-top:50px}</style>'
         +''.join(body)+'</html>',encoding='utf-8')
