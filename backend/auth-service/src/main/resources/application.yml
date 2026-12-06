@@ -1,0 +1,37 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${AUTH_DB_URL:jdbc:postgresql://localhost:5432/auth}
+    username: ${AUTH_DB_USER:auth_app}
+    password: ${AUTH_DB_PASSWORD}
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+app:
+  issuer: ${AUTH_ISSUER:http://localhost:8081}
+  audience: ${AUTH_AUDIENCE:olivesmart-api}
+  access-ttl: PT15M
+  refresh-ttl: P7D
+  key-directory: ${AUTH_KEY_DIRECTORY:./.runtime/auth-keys}
+  generate-keys: ${AUTH_GENERATE_KEYS:false}
+  login-account-limit: 10
+  login-ip-limit: 60
+  login-window: PT1M
+  bootstrap:
+    enabled: false
+    email: ${AUTH_BOOTSTRAP_ADMIN_EMAIL:admin@olivesmart.local}
+    password: ${AUTH_BOOTSTRAP_ADMIN_PASSWORD:}

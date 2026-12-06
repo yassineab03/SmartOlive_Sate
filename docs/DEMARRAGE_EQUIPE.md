@@ -7,7 +7,7 @@ de recherche. Node.js et Java 21 seront nécessaires pour les applications.
 Leurs versions précises seront fixées avec les fichiers de build et Dockerfiles.
 
 Après fusion des changements dans `dev` (ou sélectionner la branche
-`feature/docker-infrastructure` tant que sa PR n'est pas fusionnée) :
+`feature/auth-service` pour tester l'authentification tant que sa PR n'est pas fusionnée) :
 
 ```powershell
 git clone https://github.com/yassineab03/SmartOlive_Sate.git

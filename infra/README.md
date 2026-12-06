@@ -8,7 +8,7 @@ Voir [le guide Docker](../docs/ENVIRONNEMENT_DOCKER.md).
 Ordre de préparation :
 
 1. Lancer et vérifier PostgreSQL/PostGIS avec le guide commun.
-2. Définir les contrats et implémenter auth-service, puis les autres applications.
+2. Tester auth-service via le profil `auth`, puis implémenter gateway et applications.
 3. Ajouter leurs Dockerfiles, connexions et healthchecks à Compose.
 4. RabbitMQ et worker si un traitement long réel justifie l'asynchrone.
 

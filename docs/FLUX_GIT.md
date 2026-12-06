@@ -27,10 +27,11 @@ La référence `ai-before-monorepo-20261206` conserve les sources IA juste avant
 le déplacement. La réorganisation a été fusionnée ; l'adoption de Spring Security
 est intégrée à `dev`. La branche de migration a été supprimée sur GitHub.
 
-L'infrastructure est proposée depuis `feature/docker-infrastructure` vers `dev`.
+L'infrastructure Docker est intégrée à `dev`. auth-service est proposé depuis
+`feature/auth-service` vers `dev`.
 La CI compile les sources, valide les notebooks, teste l'isolation temporelle sur
 fixtures et lance les contrôles Docker des bases. Elle ne réentraîne pas les modèles.
 
 Dans les paramètres GitHub, protéger `main` et `dev` : PR, une approbation,
-contrôles `research-checks` et `database-checks`, interdiction des force-push. Ces protections sont
+contrôles `research-checks`, `database-checks` et `auth-checks`, interdiction des force-push. Ces protections sont
 une configuration distante et ne sont pas appliquées par les fichiers locaux.

@@ -9,7 +9,8 @@ Chaque dossier contiendra un service autonome, son build, ses tests et son Docke
 | orchard-service | Exploitations, parcelles, droits et observations | Java 21, Spring Boot, PostgreSQL/PostGIS |
 | analysis-service | Demandes, prévisions et signalements | Java 21, Spring Boot, PostgreSQL |
 
-Les services restent à implémenter. Chaque service métier possède ses données
+auth-service est implémenté et disponible via le profil Docker `auth` ; la gateway
+et les services métier restent à développer. Chaque service possède ses données
 et ses identifiants ; aucun ne lit directement les tables privées d'un autre.
 Les services métier vérifient aussi les autorisations sur les parcelles.
 La gateway et les services Spring valideront les JWT avec Spring Security.

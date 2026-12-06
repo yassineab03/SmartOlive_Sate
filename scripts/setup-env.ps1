@@ -8,7 +8,7 @@ if (Test-Path -LiteralPath $envPath) {
 $envContent = [IO.File]::ReadAllText((Join-Path $repoPath '.env.example'))
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 try {
-    foreach ($placeholder in @('replace_admin_password', 'replace_auth_password', 'replace_orchard_password', 'replace_analysis_password')) {
+    foreach ($placeholder in @('replace_admin_password', 'replace_auth_password', 'replace_orchard_password', 'replace_analysis_password', 'replace_bootstrap_admin_password')) {
         $secretBytes = New-Object byte[] 32
         $rng.GetBytes($secretBytes)
         $passwordValue = [BitConverter]::ToString($secretBytes).Replace('-', '').ToLowerInvariant()
@@ -18,4 +18,4 @@ try {
     $rng.Dispose()
 }
 [IO.File]::WriteAllText($envPath, $envContent, (New-Object Text.UTF8Encoding $false))
-Write-Output 'Created local .env with four random passwords. Credentials were not printed.'
+Write-Output 'Created local .env with five random passwords. Credentials were not printed.'

@@ -1,0 +1,179 @@
+openapi: 3.1.0
+info:
+  title: OliveSmart Authentication API
+  version: 0.1.0
+  description: Bearer-only application authentication. Not an OAuth2/OIDC server.
+servers:
+  - url: http://localhost:8081
+security:
+  - bearerAuth: []
+paths:
+  /api/auth/login:
+    post:
+      summary: Authenticate an enabled account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Login'}
+      responses:
+        '200': {$ref: '#/components/responses/Session'}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429':
+          description: Too many login attempts; retry after the Retry-After header
+          headers:
+            Retry-After:
+              schema: {type: integer}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/auth/refresh:
+    post:
+      summary: Rotate a refresh token; reuse revokes that session family
+      security: []
+      requestBody: {$ref: '#/components/requestBodies/Refresh'}
+      responses:
+        '200': {$ref: '#/components/responses/Session'}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/auth/logout:
+    post:
+      summary: Revoke refresh session; existing access JWT expires naturally
+      security: []
+      requestBody: {$ref: '#/components/requestBodies/Refresh'}
+      responses:
+        '204': {description: Session revoked, or already unknown/revoked}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+  /api/auth/me:
+    get:
+      summary: Return current enabled account identity
+      responses:
+        '200':
+          description: Current identity
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Identity'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/auth/users:
+    post:
+      summary: Create an account (ADMIN only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, displayName, password, role]
+              properties:
+                email: {type: string, format: email, maxLength: 254}
+                displayName: {type: string, minLength: 1, maxLength: 100}
+                password: {type: string, format: password, writeOnly: true, minLength: 12, maxLength: 128}
+                role: {$ref: '#/components/schemas/Role'}
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Identity'}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403':
+          description: Administrator privileges required
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: Email already registered (case insensitive)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/auth/.well-known/jwks.json:
+    get:
+      summary: Public RSA verification key (never the private key)
+      security: []
+      responses:
+        '200':
+          description: JSON Web Key Set
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      type: object
+                      required: [kty, kid, n, e]
+                      properties:
+                        kty: {type: string, const: RSA}
+                        kid: {type: string}
+                        n: {type: string}
+                        e: {type: string}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  requestBodies:
+    Refresh:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [refreshToken]
+            properties:
+              refreshToken: {type: string, pattern: '^[A-Za-z0-9_-]{43}$', writeOnly: true}
+  responses:
+    Session:
+      description: Signed access JWT and opaque refresh token; Cache-Control no-store
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Session'}
+    InvalidRequest:
+      description: Invalid JSON, unknown fields or failed field validation
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unauthorized:
+      description: Missing or invalid authentication, credentials or session
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Role: {type: string, enum: [ADMIN, AGRONOMIST, FARMER]}
+    Login:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, format: password, writeOnly: true, minLength: 1, maxLength: 128}
+    Session:
+      type: object
+      required: [accessToken, tokenType, expiresIn, refreshToken, refreshExpiresAt]
+      properties:
+        accessToken: {type: string}
+        tokenType: {type: string, const: Bearer}
+        expiresIn: {type: integer, description: Access token lifetime in seconds}
+        refreshToken: {type: string}
+        refreshExpiresAt: {type: string, format: date-time}
+    Identity:
+      type: object
+      required: [id, email, displayName, roles]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        displayName: {type: string}
+        roles:
+          type: array
+          items: {$ref: '#/components/schemas/Role'}
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
