@@ -44,11 +44,11 @@ Playwright couvre le bureau, le mobile et une passerelle HTTP de test. Pour util
 
 ## Docker
 
-Depuis `frontend/` :
+Depuis la racine, démarrer le service `frontend` dans le projet Compose `olivesmart` :
 
 ```powershell
-docker build -t olivesmart-frontend .
-docker run --rm -p 127.0.0.1:3000:3000 -e OLIVESMART_MODE=demo olivesmart-frontend
+docker compose up -d --build --wait frontend
+docker compose ps frontend
 ```
 
-Pour l’intégration Compose avec Yassine et Amine, prévoir un service `frontend` construit depuis `./frontend` sur le port conteneur 3000, l’adresse interne de la gateway dans `OLIVESMART_GATEWAY_URL` et l’origine publique dans `OLIVESMART_ORIGIN`. En mode démo, PostgreSQL et les services métier ne sont pas nécessaires.
+Ouvrir `http://127.0.0.1:3000`. La variable `FRONTEND_PORT` permet de choisir un autre port local. Le profil `frontend` garde le démarrage du frontend optionnel. En mode démo, le frontend fonctionne seul. Pour la recette avec les API réelles, renseigner l’adresse interne de la gateway dans `OLIVESMART_GATEWAY_URL` et l’origine publique du frontend dans `OLIVESMART_ORIGIN`, après validation avec l’équipe.
