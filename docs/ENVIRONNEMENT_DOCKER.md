@@ -21,6 +21,16 @@ Il expose l'API sur `127.0.0.1:8081` et conserve sa clé RSA dans le volume
 `olivesmart_auth_keys`. [Guide auth-service](../backend/auth-service/README.md).
 Les autres applications ne sont pas encore démarrées par Compose.
 
+Le profil `orchard` inclut aussi orchard-service sur `127.0.0.1:8082` et active
+l'authentification dont il dépend :
+
+```powershell
+docker compose --profile orchard up -d --build --wait
+```
+
+Le chargement de l'historique reste une action explicite depuis les fichiers
+locaux. Voir `backend/orchard-service/README.md` pour importer et affecter les accès.
+
 ## Premier démarrage sur Windows
 
 Installer Git et Docker Desktop, avec son moteur Linux opérationnel. Utiliser

@@ -1,0 +1,964 @@
+openapi: 3.1.0
+info:
+  title: OliveSmart Orchard API
+  version: 1.0.0
+  description: Common contract for Next.js, API Gateway and orchard-service. NDVI
+    is not a water-stress diagnosis.
+servers:
+- url: http://localhost:8082
+  description: Direct local orchard API; gateway URL configured by the integration
+    team
+security:
+- bearerAuth: []
+paths:
+  /api/parcels:
+    get:
+      summary: List visible parcels
+      description: ADMIN sees all finalized parcels. Other supported roles require
+        an explicit parcel assignment.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParcelPage'
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+          maximum: 1000000
+      - name: size
+        in: query
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+          maximum: 100
+  /api/parcels/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Get one authorized parcel
+      description: ADMIN sees all finalized parcels. Other supported roles require
+        an explicit parcel assignment.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Parcel'
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/parcels/{id}/observations:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read stored monthly observations; null is not zero
+      description: ADMIN sees all finalized parcels. Other supported roles require
+        an explicit parcel assignment.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/History'
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: year
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+  /api/admin/imports/parcels:
+    post:
+      summary: Import one atomic batch
+      description: ADMIN only.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Progress'
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParcelBatch'
+  /api/admin/imports/observations:
+    post:
+      summary: Import one atomic batch
+      description: ADMIN only.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Progress'
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObservationBatch'
+  /api/admin/imports/{kind}/{datasetKey}/complete:
+    parameters:
+    - name: kind
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+        - PARCELS
+        - OBSERVATIONS
+    - name: datasetKey
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[a-zA-Z0-9_.-]{1,100}$
+    post:
+      summary: Finalize source when count matches expectedRows
+      description: ADMIN only.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Progress'
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/imports:
+    get:
+      summary: Read import provenance and counters
+      description: ADMIN only.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportList'
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/parcels/{id}/access:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Read explicit assignments
+      description: ADMIN only.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessList'
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/parcels/{id}/access/{userId}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    put:
+      summary: Grant read access
+      description: ADMIN only.
+      responses:
+        '204':
+          description: Idempotent success
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Revoke read access
+      description: ADMIN only.
+      responses:
+        '204':
+          description: Idempotent success
+        '400':
+          description: Invalid body or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing/invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Insufficient role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource invisible or not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Source conflict or incomplete import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    Source:
+      type: object
+      required:
+      - datasetKey
+      - fileName
+      - sha256
+      properties:
+        datasetKey:
+          type: string
+        fileName:
+          type: string
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    Geometry:
+      type: object
+      required:
+      - type
+      - coordinates
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - Polygon
+          - MultiPolygon
+        coordinates:
+          type: array
+          items:
+            type: array
+          description: WGS84 positions [longitude, latitude]; valid nonempty polygons,
+            at most 10000 positions
+    Parcel:
+      type: object
+      required:
+      - id
+      - sourceId
+      - name
+      - region
+      - crop
+      - farmId
+      - areaHa
+      - geometry
+      - availableYears
+      - source
+      properties:
+        id:
+          type: string
+          format: uuid
+        sourceId:
+          type: string
+        name:
+          type: string
+        region:
+          type: string
+        crop:
+          type: string
+        farmId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        areaHa:
+          type:
+          - number
+          - 'null'
+        geometry:
+          $ref: '#/components/schemas/Geometry'
+        availableYears:
+          type: array
+          items:
+            type: integer
+        source:
+          $ref: '#/components/schemas/Source'
+    Observation:
+      type: object
+      required:
+      - month
+      - accepted
+      - status
+      - ndvi
+      - savi
+      - red
+      - nir
+      - validFraction
+      - acquisitionDate
+      - provider
+      - source
+      properties:
+        month:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}$
+        accepted:
+          type: boolean
+        status:
+          type: string
+        ndvi:
+          type:
+          - number
+          - 'null'
+        savi:
+          type:
+          - number
+          - 'null'
+        red:
+          type:
+          - number
+          - 'null'
+        nir:
+          type:
+          - number
+          - 'null'
+        validFraction:
+          type:
+          - number
+          - 'null'
+        acquisitionDate:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        provider:
+          type:
+          - string
+          - 'null'
+        source:
+          $ref: '#/components/schemas/Source'
+    Progress:
+      type: object
+      required:
+      - id
+      - kind
+      - datasetKey
+      - fileName
+      - sha256
+      - expectedRows
+      - importedRows
+      - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - PARCELS
+          - OBSERVATIONS
+        datasetKey:
+          type: string
+        fileName:
+          type: string
+        sha256:
+          type: string
+        expectedRows:
+          type: integer
+        importedRows:
+          type: integer
+        status:
+          type: string
+          enum:
+          - IN_PROGRESS
+          - COMPLETE
+    Access:
+      type: object
+      required:
+      - userId
+      - grantedBy
+      - grantedAt
+      properties:
+        userId:
+          type: string
+          format: uuid
+        grantedBy:
+          type: string
+          format: uuid
+        grantedAt:
+          type: string
+          format: date-time
+    ParcelPage:
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - totalElements
+      - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parcel'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 0
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    History:
+      type: object
+      required:
+      - parcelId
+      - year
+      - items
+      - validCount
+      properties:
+        parcelId:
+          type: string
+          format: uuid
+        year:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observation'
+        validCount:
+          type: integer
+    ParcelInput:
+      type: object
+      additionalProperties: false
+      required:
+      - sourceId
+      - name
+      - region
+      - crop
+      - geometry
+      - metadata
+      properties:
+        sourceId:
+          type: string
+          minLength: 1
+          maxLength: 160
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        region:
+          type: string
+          minLength: 1
+          maxLength: 100
+        crop:
+          type: string
+          minLength: 1
+          maxLength: 80
+        areaHa:
+          type:
+          - number
+          - 'null'
+          exclusiveMinimum: 0
+        geometry:
+          $ref: '#/components/schemas/Geometry'
+        metadata:
+          type: object
+          description: Original source properties, max 32768 serialized characters
+    ObservationInput:
+      type: object
+      additionalProperties: false
+      required:
+      - sourceId
+      - month
+      - accepted
+      - status
+      - metadata
+      properties:
+        sourceId:
+          type: string
+          minLength: 1
+          maxLength: 160
+        month:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}$
+        accepted:
+          type: boolean
+        status:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ndvi:
+          type:
+          - number
+          - 'null'
+        savi:
+          type:
+          - number
+          - 'null'
+        red:
+          type:
+          - number
+          - 'null'
+        nir:
+          type:
+          - number
+          - 'null'
+        validFraction:
+          type:
+          - number
+          - 'null'
+        acquisitionDate:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        provider:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        metadata:
+          type: object
+    ParcelBatch:
+      type: object
+      additionalProperties: false
+      required:
+      - datasetKey
+      - fileName
+      - sha256
+      - expectedRows
+      - items
+      properties:
+        datasetKey:
+          type: string
+          pattern: ^[a-zA-Z0-9_.-]{1,100}$
+        fileName:
+          type: string
+          pattern: ^[a-zA-Z0-9_.-]{1,200}$
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        expectedRows:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        items:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ParcelInput'
+    ObservationBatch:
+      type: object
+      additionalProperties: false
+      required:
+      - datasetKey
+      - fileName
+      - sha256
+      - expectedRows
+      - items
+      properties:
+        datasetKey:
+          type: string
+          pattern: ^[a-zA-Z0-9_.-]{1,100}$
+        fileName:
+          type: string
+          pattern: ^[a-zA-Z0-9_.-]{1,200}$
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        expectedRows:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        items:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ObservationInput'
+    ImportList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Progress'
+    AccessList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Access'

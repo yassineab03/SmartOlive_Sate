@@ -1,8 +1,32 @@
 name: olivesmart
 
 services:
+  orchard-service:
+    profiles: [orchard]
+    build:
+      context: ./backend/orchard-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    environment:
+      ORCHARD_DB_URL: jdbc:postgresql://postgres:5432/${ORCHARD_DB:-orchard}
+      ORCHARD_DB_USER: ${ORCHARD_DB_USER:-orchard_app}
+      ORCHARD_DB_PASSWORD: ${ORCHARD_DB_PASSWORD:?Set ORCHARD_DB_PASSWORD in .env}
+      AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8081}
+      AUTH_JWKS_URI: http://auth-service:8080/api/auth/.well-known/jwks.json
+    ports:
+      - "127.0.0.1:${ORCHARD_PORT:-8082}:8080"
+    healthcheck:
+      test: [CMD, java, -cp, /opt/healthcheck, Healthcheck]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 45s
   auth-service:
-    profiles: [auth]
+    profiles: [auth, orchard]
     build:
       context: ./backend/auth-service
     restart: unless-stopped
