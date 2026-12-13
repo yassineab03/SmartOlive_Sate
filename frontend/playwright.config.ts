@@ -15,7 +15,7 @@ export default defineConfig({
   ],
   webServer: [
     { command: 'npm run start -- --hostname 127.0.0.1 --port 3100', url: demo,
-      env: { OLIVESMART_MODE: 'demo', OLIVESMART_ORIGIN: demo } },
+      env: { OLIVESMART_MODE: 'demo', OLIVESMART_ORIGIN: '' } },
     { command: 'node tests/gateway-fixture.mjs', url: upstreamStub },
     { command: 'npm run start -- --hostname 127.0.0.1 --port 3101', url: gatewayFrontend,
       env: { OLIVESMART_MODE: 'gateway', OLIVESMART_ORIGIN: gatewayFrontend, OLIVESMART_GATEWAY_URL: upstreamStub } },

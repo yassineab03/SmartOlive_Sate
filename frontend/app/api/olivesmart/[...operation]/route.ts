@@ -50,7 +50,9 @@ export async function POST(request: NextRequest, context: Context) {
   const operation = (await context.params).operation.join('/');
   const signingIn = operation === 'login';
   try {
-    const origin = process.env.OLIVESMART_ORIGIN ?? (demoMode() ? request.nextUrl.origin : undefined);
+    const host = request.headers.get('host');
+    const origin = process.env.OLIVESMART_ORIGIN ||
+      (demoMode() && host ? `${request.nextUrl.protocol}//${host}` : undefined);
     if (request.headers.get('origin') !== origin ||
         request.headers.get('content-type')?.split(';')[0] !== 'application/json') throw new ApiError(403);
     const id = request.cookies.get(sessionCookie)?.value;
