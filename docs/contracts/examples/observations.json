@@ -1,0 +1,9 @@
+{
+  "parcelId": "11111111-1111-4111-8111-111111111111",
+  "year": 2025,
+  "items": [
+    {"month":"2025-01","accepted":true,"status":"demo_not_scientific","ndvi":0.4,"savi":0.3,"red":0.15,"nir":0.35,"validFraction":0.95,"acquisitionDate":"2025-01-15T10:00:00Z","provider":"DEMO","source":{"datasetKey":"demo-not-scientific","fileName":"demo.csv","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}},
+    {"month":"2025-02","accepted":false,"status":"missing_demo_not_scientific","ndvi":null,"savi":null,"red":null,"nir":null,"validFraction":null,"acquisitionDate":null,"provider":null,"source":{"datasetKey":"demo-not-scientific","fileName":"demo.csv","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}}
+  ],
+  "validCount": 1
+}

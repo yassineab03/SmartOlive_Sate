@@ -1,0 +1,12 @@
+{
+  "verifiedAt": "2026-12-13T21:30:18.686797+00:00",
+  "parcels": 563,
+  "calendarRows": 40536,
+  "validObservations": 40280,
+  "missingObservations": 256,
+  "sourceGeometrySha256": "0dd9ca87bbdbf401449b0750833f42d1999fcbf32ece60fb1e9108cec11b4e59",
+  "sourceMonthlySha256": "e2920b982b273d6037596ba75029a1d9dabfe37a094b9a21b22178c0fbceb478",
+  "measurementsAndMetadataMatch": true,
+  "geometryToleranceDegrees": 1e-12,
+  "ownershipInferred": false
+}

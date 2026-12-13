@@ -1,5 +1,11 @@
 # Ordre de préparation
 
+Sur la branche orchard : contrats v1, auth-service, infrastructure et consultation
+des parcelles/historiques sont implémentés. Import réel vérifié sur le poste de
+Yassine ; aucune affectation de propriétaire n'est déduite des données.
+Les prochaines intégrations concernent la gateway (Amine) et Next.js (Soufiane),
+en utilisant `docs/contracts/` avant de brancher la prévision.
+
 | Priorité | Travail | Condition de fin |
 |---|---|---|
 | 1 | Publier la migration et protéger main/dev | PR revue, CI verte et branches protégées |

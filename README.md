@@ -8,7 +8,7 @@ frontend/                     Next.js / React, à développer
 backend/
   api-gateway/                Spring Cloud Gateway, à développer
   auth-service/               Comptes et authentification Spring Security
-  orchard-service/            Parcelles et observations, à développer
+  orchard-service/            Parcelles, import et droits d'accès implémentés
   analysis-service/           Prévisions et signalements, à développer
 ai/
   research/                   Recherche IA existante et ses deux notebooks
@@ -86,7 +86,19 @@ docker compose --profile auth up -d --build --wait
 API locale : `http://localhost:8081`. Le profil local crée l'administrateur défini
 dans `.env`. Les mots de passe et clés ne sont pas versionnés.
 [Démarrage, contrat et tests auth-service](backend/auth-service/README.md).
-Les applications web, la gateway et les autres services restent à implémenter.
+## Parcelles et historiques
+
+`orchard-service` expose les parcelles autorisées et leurs observations annuelles.
+Les contrats communs de l'équipe sont dans [docs/contracts](docs/contracts/README.md).
+
+```powershell
+docker compose --profile orchard up -d --build --wait
+.\.venv\Scripts\python.exe scripts/import_orchard_data.py
+```
+
+L'import nécessite les fichiers enrichis locaux et ne crée aucune affectation
+d'accès automatiquement. [Guide orchard-service](backend/orchard-service/README.md).
+La gateway, le frontend, analysis-service et FastAPI restent à implémenter.
 Voir [les priorités](docs/PRIORITES.md).
 
 Authentification retenue : **Spring Boot + Spring Security**, avec un

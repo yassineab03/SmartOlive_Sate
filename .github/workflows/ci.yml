@@ -5,6 +5,31 @@ on:
   push:
     branches: [dev, main, monorepo-structure, 'feature/**']
 jobs:
+  orchard-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate shared contracts and examples
+        run: |
+          python -m pip install 'PyYAML>=6,<7' 'jsonschema>=4,<5'
+          python scripts/check_api_contracts.py
+      - name: Generate local CI credentials
+        shell: pwsh
+        run: ./scripts/setup-env.ps1
+      - name: Build services and run Maven security tests
+        run: docker compose --profile orchard up -d --build --wait --wait-timeout 180
+      - name: Test PostGIS import, permissions and real HTTP contracts
+        run: python scripts/check_orchard_api.py
+      - name: Show health status
+        if: always()
+        run: docker compose --profile orchard ps
+      - name: Stop services without deleting volumes
+        if: always()
+        run: docker compose --profile orchard down
   auth-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20

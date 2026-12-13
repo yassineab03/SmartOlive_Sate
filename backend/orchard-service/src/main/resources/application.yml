@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: orchard-service
+  datasource:
+    url: ${ORCHARD_DB_URL:jdbc:postgresql://localhost:5432/orchard}
+    username: ${ORCHARD_DB_USER:orchard_app}
+    password: ${ORCHARD_DB_PASSWORD:}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+app:
+  issuer: ${AUTH_ISSUER:http://localhost:8081}
+  audience: olivesmart-api
+  jwks-uri: ${AUTH_JWKS_URI:http://localhost:8081/api/auth/.well-known/jwks.json}
