@@ -1,0 +1,55 @@
+name: API Gateway CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+    paths: &gateway_paths
+      - 'backend/api-gateway/**'
+      - '!backend/api-gateway/**/*.md'
+      - 'compose.yaml'
+      - '.env.example'
+      - 'backend/auth-service/openapi.yaml'
+      - 'docs/contracts/orchard.openapi.yaml'
+      - '.github/workflows/api-gateway-ci.yml'
+  push:
+    branches: [feature/api-gateway]
+    paths: *gateway_paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gateway-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gateway-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/api-gateway/pom.xml
+      - name: Compile, test and package
+        working-directory: backend/api-gateway
+        run: |
+          mvn --version
+          mvn -B -ntp -DfailIfNoTests=true verify
+      - name: Collect JUnit reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: gateway-surefire
+          path: backend/api-gateway/target/surefire-reports/TEST-*.xml
+          if-no-files-found: error
+          retention-days: 7
+      - name: Validate Compose and Dockerfile without starting services
+        run: |
+          docker compose --env-file .env.example --profile gateway config --quiet
+          docker buildx build --check backend/api-gateway

@@ -18,7 +18,7 @@ Les contours GeoJSON s’affichent avec Leaflet, chargé dans le navigateur. Le 
 
 ## Connecter la passerelle
 
-L’activation du mode suivant est à coordonner avec Amine. Lancer le frontend avec ces variables côté serveur une fois les URL et la session validées.
+Le navigateur appelle `/api/olivesmart/**` sur sa propre origine. Le serveur Next.js appelle la [Gateway](../backend/api-gateway/README.md) avec les variables suivantes.
 
 | Variable | Valeur |
 | --- | --- |
@@ -28,7 +28,7 @@ L’activation du mode suivant est à coordonner avec Amine. Lancer le frontend 
 
 Le BFF conserve les jetons en mémoire sur une instance Next.js. Le navigateur reçoit un identifiant de session dans un cookie `HttpOnly`, `SameSite=Lax`, avec `Secure` en HTTPS. Les écritures vérifient l’origine et exigent une requête JSON. Un renouvellement est partagé entre les requêtes concurrentes de la session. Le redémarrage de Next.js ferme les sessions locales. Plusieurs réplicas nécessitent un stockage de sessions et une sérialisation des renouvellements partagés.
 
-Pour la recette réelle, Yassine doit confirmer les réponses de liste, de détail et d’historique ainsi que la disponibilité d’un compte avec une parcelle affectée. Vérifier la pagination, `availableYears`, les mois absents et le `404` commun aux parcelles absentes ou inaccessibles. Voir les [contrats communs](../docs/contracts/README.md) et le [contrat auth](../backend/auth-service/openapi.yaml).
+Pour la recette réelle, utiliser un compte de test et des parcelles affectées par un administrateur. Vérifier la pagination, `availableYears`, les mois absents et le `404` commun aux parcelles absentes ou inaccessibles. Voir les [contrats communs](../docs/contracts/README.md) et le [contrat auth](../backend/auth-service/openapi.yaml).
 
 ## Vérifications
 
@@ -51,4 +51,21 @@ docker compose up -d --build --wait frontend
 docker compose ps frontend
 ```
 
-Ouvrir `http://127.0.0.1:3000`. La variable `FRONTEND_PORT` permet de choisir un autre port local. Le profil `frontend` garde le démarrage du frontend optionnel. En mode démo, le frontend fonctionne seul. Pour la recette avec les API réelles, renseigner l’adresse interne de la gateway dans `OLIVESMART_GATEWAY_URL` et l’origine publique du frontend dans `OLIVESMART_ORIGIN`, après validation avec l’équipe.
+En mode démo, le frontend fonctionne seul. Pour ajouter le frontend à une pile
+`gateway` déjà saine, conserver le même projet Compose et ses variables. Depuis
+la racine, dans une fenêtre PowerShell dédiée à la recette :
+
+```powershell
+$env:OLIVESMART_MODE = "gateway"
+$env:OLIVESMART_GATEWAY_URL = "http://api-gateway:8080"
+$env:OLIVESMART_ORIGIN = "http://127.0.0.1:3000"
+$env:FRONTEND_PORT = "3000"
+docker compose --profile gateway --profile frontend up -d --build --no-deps --wait frontend
+docker compose --profile gateway --profile frontend ps
+```
+
+Ouvrir exactement `http://127.0.0.1:3000`. Un autre hôte (y compris `localhost`)
+ou port exige d’adapter `OLIVESMART_ORIGIN`, sinon les POST renvoient 403.
+Si Next.js tourne sur Windows, utiliser `http://127.0.0.1:8080` pour
+`OLIVESMART_GATEWAY_URL` avec le port publié par défaut. Le BFF interrompt
+les appels après 8 secondes et renvoie 503 en cas d’indisponibilité.

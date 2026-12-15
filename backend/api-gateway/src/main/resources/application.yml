@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 15s
+          routes:
+            - id: auth
+              uri: ${AUTH_SERVICE_URL:${services.auth}}
+              predicates:
+                - Path=/api/auth/**
+            - id: parcels
+              uri: ${ORCHARD_SERVICE_URL:${services.orchard}}
+              predicates:
+                - Path=/api/parcels,/api/parcels/**
+            - id: admin
+              uri: ${ORCHARD_SERVICE_URL:${services.orchard}}
+              predicates:
+                - Path=/api/admin/**
+
+services:
+  auth: http://localhost:8081
+  orchard: http://localhost:8082
+
+app:
+  issuer: ${AUTH_ISSUER:http://localhost:8081}
+  jwks-uri: ${AUTH_JWKS_URI:${services.auth}/api/auth/.well-known/jwks.json}
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+services:
+  auth: http://auth-service:8080
+  orchard: http://orchard-service:8080
