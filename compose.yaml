@@ -1,8 +1,59 @@
 name: olivesmart
 
 services:
+  analysis-service:
+    profiles: [analysis, full]
+    build:
+      context: ./backend/analysis-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      orchard-service:
+        condition: service_healthy
+      inference-service:
+        condition: service_healthy
+    environment:
+      ANALYSIS_DB_URL: jdbc:postgresql://postgres:5432/${ANALYSIS_DB:-analysis}
+      ANALYSIS_DB_USER: ${ANALYSIS_DB_USER:-analysis_app}
+      ANALYSIS_DB_PASSWORD: ${ANALYSIS_DB_PASSWORD:?Set ANALYSIS_DB_PASSWORD in .env}
+      AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8081}
+      AUTH_JWKS_URI: http://auth-service:8080/api/auth/.well-known/jwks.json
+      ORCHARD_SERVICE_URL: http://orchard-service:8080
+      INFERENCE_SERVICE_URL: http://inference-service:8000
+      UPSTREAM_CONNECT_TIMEOUT_MS: ${UPSTREAM_CONNECT_TIMEOUT_MS:-3000}
+      UPSTREAM_RESPONSE_TIMEOUT_MS: ${UPSTREAM_RESPONSE_TIMEOUT_MS:-15000}
+    ports:
+      - "127.0.0.1:${ANALYSIS_PORT:-8083}:8080"
+    healthcheck:
+      test: [CMD, java, -cp, /opt/healthcheck, Healthcheck]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 45s
+
+  inference-service:
+    profiles: [inference, analysis, full]
+    build:
+      context: ./ai/inference-service
+    restart: unless-stopped
+    environment:
+      MODEL_DIR: /models
+      INFERENCE_THREADS: ${INFERENCE_THREADS:-2}
+    volumes:
+      - type: bind
+        source: ${INFERENCE_MODEL_DIR:-./ai/inference-service/artifacts}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:${INFERENCE_PORT:-8000}:8000"
+
   frontend:
-    profiles: [frontend]
+    profiles: [frontend, full]
     build:
       context: ./frontend
     restart: unless-stopped
@@ -20,7 +71,7 @@ services:
       start_period: 10s
 
   api-gateway:
-    profiles: [gateway]
+    profiles: [gateway, full]
     build:
       context: ./backend/api-gateway
     restart: unless-stopped
@@ -45,7 +96,7 @@ services:
       start_period: 45s
 
   orchard-service:
-    profiles: [orchard, gateway]
+    profiles: [orchard, gateway, analysis, full]
     build:
       context: ./backend/orchard-service
     restart: unless-stopped
@@ -69,7 +120,7 @@ services:
       retries: 6
       start_period: 45s
   auth-service:
-    profiles: [auth, orchard, gateway]
+    profiles: [auth, orchard, gateway, analysis, full]
     build:
       context: ./backend/auth-service
     restart: unless-stopped

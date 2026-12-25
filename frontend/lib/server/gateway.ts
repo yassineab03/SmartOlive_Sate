@@ -1,7 +1,7 @@
 import type { Credentials, Identity, Tokens } from '../contracts';
 
 export class ApiError extends Error {
-  constructor(public readonly status: number) { super(`API HTTP ${status}`); }
+  constructor(public readonly status: number, public readonly code?: string) { super(`API HTTP ${status}`); }
 }
 
 export const demoMode = () => (process.env.OLIVESMART_MODE ?? 'demo') === 'demo';
@@ -28,12 +28,16 @@ export async function gateway<T>(path: string, options: { body?: object; accessT
       },
       cache: 'no-store',
       redirect: 'error',
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(path.includes('/forecasts') ? 65000 : 8000),
     });
   } catch {
     throw new ApiError(503);
   }
-  if (!response.ok) throw new ApiError(response.status < 500 ? response.status : 503);
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({}));
+    const code = failure && typeof failure.code === 'string' && /^[a-z_]{1,60}$/.test(failure.code) ? failure.code : undefined;
+    throw new ApiError([502, 503, 504].includes(response.status) || response.status < 500 ? response.status : 503, code);
+  }
   if (response.status === 204) return undefined as T;
   try {
     return await response.json() as T;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { demoCreate, demoList, demoGet } from '../../../../lib/server/demo-forecasts';
 import type { Credentials, Identity } from '../../../../lib/contracts';
 import { demoHistory, demoLogin, demoParcelDetail, demoParcelPage } from '../../../../lib/demo';
 import { ApiError, demoMode, identity, login, revoke } from '../../../../lib/server/gateway';
@@ -12,6 +13,10 @@ const messages: Record<number, string> = {
   401: 'Session expirée. Connectez-vous de nouveau.',
   403: 'Vous n’avez pas accès à cette ressource.',
   404: 'Cette parcelle est introuvable ou inaccessible.',
+  409: 'Cette demande a déjà été utilisée pour un autre mois. Préparez un nouveau calcul.',
+  422: 'Les six mois précédents ne contiennent pas toutes les observations acceptées nécessaires.',
+  502: 'La réponse du service de prévision est incompatible. Réessayez ultérieurement.',
+  504: 'Le calcul prend trop de temps. Réessayez pour retrouver la même demande.',
   429: 'Trop de tentatives. Réessayez dans quelques minutes.',
   503: 'Le service est momentanément indisponible. Réessayez dans un instant.',
 };
@@ -25,7 +30,7 @@ const cookieOptions = () => ({
 function errorResponse(error: unknown, signingIn = false) {
   const status = error instanceof ApiError && error.status in messages ? error.status : 503;
   const message = status === 401 && signingIn ? 'Email ou mot de passe incorrect.' : messages[status];
-  const response = json({ message }, status);
+  const response = json({ message, ...(error instanceof ApiError && error.code ? { code: error.code } : {}) }, status);
   if (status === 401 && !signingIn) response.cookies.set(sessionCookie, '', { ...cookieOptions(), maxAge: 0 });
   return response;
 }
@@ -66,6 +71,22 @@ export async function POST(request: NextRequest, context: Context) {
       }
       return response;
     }
+    const forecastRoute = /^parcels\/([^/]+)\/forecasts$/.exec(operation);
+    if (forecastRoute) {
+      const parcelId = forecastRoute[1];
+      if (!uuid.test(parcelId)) throw new ApiError(400);
+      const session = requireSession(id);
+      const body: unknown = await request.json().catch(() => null);
+      if (!body || typeof body !== 'object' || Array.isArray(body) ||
+          Object.keys(body).sort().join(',') !== 'requestId,targetMonth' ||
+          !('requestId' in body) || typeof body.requestId !== 'string' || !uuid.test(body.requestId) ||
+          !('targetMonth' in body) || typeof body.targetMonth !== 'string' ||
+          !/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(body.targetMonth) ||
+          body.targetMonth < '2001-01' || body.targetMonth > new Date().toISOString().slice(0, 7)) throw new ApiError(400);
+      const input = { requestId: body.requestId, targetMonth: body.targetMonth };
+      return json(demoMode() ? demoCreate(session.identity, parcelId, input)
+        : await authorized(session, `/api/parcels/${parcelId}/forecasts`, input));
+    }
     if (!signingIn) throw new ApiError(404);
     const input = await credentials(request);
     const demo = demoMode();
@@ -97,7 +118,7 @@ export async function GET(request: NextRequest, context: Context) {
       const viewer = demo ? session.identity : await authorized<Identity>(session, '/api/auth/me');
       return json({ identity: viewer, demo });
     }
-    if (resource !== 'parcels' || operation.length > 3) throw new ApiError(404);
+    if (resource !== 'parcels' || operation.length > 4) throw new ApiError(404);
 
     const query = request.nextUrl.searchParams;
     if (!parcelId) {
@@ -106,7 +127,16 @@ export async function GET(request: NextRequest, context: Context) {
       return json(demo ? demoParcelPage(session.identity, page, size)
         : await authorized(session, `/api/parcels?page=${page}&size=${size}`));
     }
-    if (!uuid.test(parcelId) || (view && view !== 'observations')) throw new ApiError(404);
+    if (view === 'forecasts' && uuid.test(parcelId)) {
+      const forecastId = operation[3];
+      if (forecastId && !uuid.test(forecastId)) throw new ApiError(404);
+      const page = integer(query.get('page'), 0, 1_000_000, 0);
+      const size = integer(query.get('size'), 1, 100, 20);
+      if (!demo) return json(await authorized(session, `/api/parcels/${parcelId}/forecasts` +
+        (forecastId ? `/${forecastId}` : `?page=${page}&size=${size}`)));
+      return json(forecastId ? demoGet(session.identity, parcelId, forecastId) : demoList(session.identity, parcelId, page, size));
+    }
+    if (!uuid.test(parcelId) || operation.length > 3 || (view && view !== 'observations')) throw new ApiError(404);
     const path = `/api/parcels/${parcelId}`;
     const year = view ? integer(query.get('year'), 2000, 2100) : undefined;
     if (!demo) return json(await authorized(session, year ? `${path}/observations?year=${year}` : path));

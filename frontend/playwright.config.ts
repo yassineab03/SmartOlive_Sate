@@ -9,8 +9,8 @@ export default defineConfig({
   testDir: './tests',
   use: { trace: 'retain-on-failure' },
   projects: [
-    { name: 'bureau', testMatch: 'demo.spec.ts', use: { ...devices['Desktop Chrome'], baseURL: demo, channel: browser } },
-    { name: 'mobile', testMatch: 'demo.spec.ts', use: { ...devices['Pixel 7'], baseURL: demo, channel: browser } },
+    { name: 'bureau', testMatch: ['demo.spec.ts', 'forecasts.spec.ts'], use: { ...devices['Desktop Chrome'], baseURL: demo, channel: browser } },
+    { name: 'mobile', testMatch: ['demo.spec.ts', 'forecasts.spec.ts'], use: { ...devices['Pixel 7'], baseURL: demo, channel: browser } },
     { name: 'passerelle simulée', testMatch: 'gateway.spec.ts', use: { baseURL: gatewayFrontend } },
   ],
   webServer: [

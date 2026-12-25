@@ -1,0 +1,280 @@
+openapi: 3.1.0
+info:
+  title: OliveSmart analysis API
+  version: 1.0.0
+  description: Internal service. Every operation checks current Orchard parcel access.
+    NDVI forecasts are not agronomic diagnoses.
+servers:
+- url: http://127.0.0.1:8083
+paths:
+  /api/parcels/{parcelId}/forecasts:
+    parameters:
+    - &id009
+      name: parcelId
+      in: path
+      required: true
+      schema: &id010
+        type: string
+        format: uuid
+    post:
+      operationId: createForecast
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Stored forecast or idempotent replay
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forecast'
+        '400': &id001
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': &id002
+          description: Invalid/expired identity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403': &id003
+          description: Role denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404': &id004
+          description: Absent or inaccessible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409': &id005
+          description: Idempotency conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422': &id006
+          description: Insufficient observations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502': &id007
+          description: Incompatible upstream
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503': &id008
+          description: Unavailable or timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      description: Six completed preceding months. requestId is scoped to the authenticated
+        user. Identical completed retries return the same result; concurrent inference
+        may run more than once but storage is unique.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateForecast'
+    get:
+      operationId: listForecasts
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Stored forecasts; no inference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastPage'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '422': *id006
+        '502': *id007
+        '503': *id008
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+          maximum: 1000000
+      - name: size
+        in: query
+        schema:
+          type: integer
+          default: 20
+          minimum: 1
+          maximum: 100
+  /api/parcels/{parcelId}/forecasts/{forecastId}:
+    parameters:
+    - *id009
+    - name: forecastId
+      in: path
+      required: true
+      schema: *id010
+    get:
+      operationId: getForecast
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Stored forecast or idempotent replay
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forecast'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '422': *id006
+        '502': *id007
+        '503': *id008
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CreateForecast:
+      type: object
+      required:
+      - requestId
+      - targetMonth
+      additionalProperties: false
+      properties:
+        requestId: *id010
+        targetMonth: &id011
+          type: string
+          pattern: ^20[0-9]{2}-(0[1-9]|1[0-2])$
+    Observation:
+      type: object
+      required:
+      - month
+      - ndvi
+      - savi
+      - red
+      - nir
+      - accepted
+      additionalProperties: false
+      properties:
+        month: *id011
+        ndvi:
+          type: number
+          minimum: -1
+          maximum: 1
+        savi:
+          type: number
+        red:
+          type: number
+          minimum: 0
+        nir:
+          type: number
+          minimum: 0
+        accepted:
+          const: true
+    Forecast:
+      type: object
+      required:
+      - id
+      - parcelId
+      - requestedBy
+      - requestId
+      - createdAt
+      - targetMonth
+      - predictedNdvi
+      - modelVersion
+      - preprocessingVersion
+      - horizonMonths
+      - inputObservations
+      - inputProvenance
+      - warnings
+      properties:
+        id: *id010
+        parcelId: *id010
+        requestedBy: *id010
+        requestId: *id010
+        createdAt:
+          type: string
+          format: date-time
+        targetMonth: *id011
+        predictedNdvi:
+          type: number
+        modelVersion:
+          type: string
+          minLength: 1
+          maxLength: 200
+        preprocessingVersion:
+          type: string
+          minLength: 1
+          maxLength: 200
+        horizonMonths:
+          const: 1
+        inputObservations:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/Observation'
+        inputProvenance:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: true
+        warnings:
+          type: array
+          items:
+            type: string
+    ForecastPage:
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - totalElements
+      - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Forecast'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string

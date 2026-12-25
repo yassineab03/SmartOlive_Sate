@@ -13,6 +13,12 @@ spring:
               uri: ${AUTH_SERVICE_URL:${services.auth}}
               predicates:
                 - Path=/api/auth/**
+            - id: forecasts
+              uri: ${ANALYSIS_SERVICE_URL:${services.analysis}}
+              predicates:
+                - Path=/api/parcels/*/forecasts,/api/parcels/*/forecasts/*
+              metadata:
+                response-timeout: 60000
             - id: parcels
               uri: ${ORCHARD_SERVICE_URL:${services.orchard}}
               predicates:
@@ -25,6 +31,7 @@ spring:
 services:
   auth: http://localhost:8081
   orchard: http://localhost:8082
+  analysis: http://localhost:8083
 
 app:
   issuer: ${AUTH_ISSUER:http://localhost:8081}
@@ -51,3 +58,4 @@ spring:
 services:
   auth: http://auth-service:8080
   orchard: http://orchard-service:8080
+  analysis: http://analysis-service:8080

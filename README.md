@@ -4,15 +4,15 @@ Monorepo de l'équipe : **Yassine, Amine et Soufiane**. Le dépôt GitHub exista
 est conservé : https://github.com/yassineab03/SmartOlive_Sate.
 
 ```text
-frontend/                     Next.js / React, à développer
+frontend/                     Next.js / React, connexion et historiques implémentés
 backend/
-  api-gateway/                Spring Cloud Gateway, à développer
+  api-gateway/                Spring Cloud Gateway et validation JWT implémentées
   auth-service/               Comptes et authentification Spring Security
   orchard-service/            Parcelles, import et droits d'accès implémentés
-  analysis-service/           Prévisions et signalements, à développer
+  analysis-service/           Calcul et stockage des prévisions NDVI implémentés
 ai/
   research/                   Recherche IA existante et ses deux notebooks
-  inference-service/          API FastAPI, à développer
+  inference-service/          API FastAPI GRU et prétraitement vérifiés
 infra/                        Initialisation et contrôles des bases Docker
 docs/                         Guides communs
 scripts/                      Contrôles du dépôt
@@ -98,7 +98,7 @@ docker compose --profile orchard up -d --build --wait
 
 L'import nécessite les fichiers enrichis locaux et ne crée aucune affectation
 d'accès automatiquement. [Guide orchard-service](backend/orchard-service/README.md).
-La gateway, le frontend, analysis-service et FastAPI restent à implémenter.
+La gateway, le frontend et FastAPI sont implémentés. Analysis-service est implémenté ; ses routes gateway et les écrans de prévision restent à intégrer.
 Voir [les priorités](docs/PRIORITES.md).
 
 Authentification retenue : **Spring Boot + Spring Security**, avec un
@@ -111,3 +111,50 @@ Documentation scientifique : [recherche](ai/research/README.md) et
 Rapports locaux : `ai/research/output/` ; résultats et modèles :
 `ai/research/outputs/`. Les nouveaux artefacts volumineux restent hors de Git ;
 un clone seul ne contient pas toutes les données actives.
+
+## Inférence NDVI
+
+Le service FastAPI est implémenté dans [ai/inference-service](ai/inference-service/README.md).
+Il prévoit le NDVI du mois suivant à partir de six mois acceptés, sans diagnostic
+de stress ni interpolation. Préparer les artefacts avec le venv de recherche :
+
+```powershell
+.\.venv\Scripts\python.exe ai/inference-service/tools/prepare_artifacts.py
+docker compose --profile inference up -d --build --wait inference-service
+.\.venv\Scripts\python.exe ai/inference-service/tools/verify_research_parity.py --url http://127.0.0.1:8000
+```
+
+Un export déjà préparé est conservé ; ne pas relancer sa création dans le même
+dossier non vide. Le contrat OpenAPI est dans `ai/inference-service/openapi.json`.
+La gateway et le frontend n'exposent pas encore les prévisions : prochaine tâche,
+analysis-service, persistance des résultats puis intégration de l'interface.
+
+## Service d’analyse des prévisions
+
+Le service Java calcule et conserve les prévisions avec leurs entrées et versions.
+Voir [backend/analysis-service/README.md](backend/analysis-service/README.md) et son
+contrat OpenAPI. Démarrage :
+
+```powershell
+docker compose --profile analysis up -d --build --wait analysis-service
+.\.venv\Scripts\python.exe backend/analysis-service/tools/check_analysis_api.py
+```
+
+Le service est accessible localement sur 8083. Les nouvelles routes forecasts
+ne sont pas encore ajoutées à la gateway ni au frontend : prochaine intégration.
+
+
+## Prévisions depuis l'interface
+
+Le calcul et l'historique versionné des prévisions sont intégrés dans les fiches
+parcelles. Le parcours complet Next.js → Gateway → Analysis → FastAPI est
+disponible avec :
+
+```powershell
+docker compose -f compose.yaml -f compose.full.yaml --profile full up -d --build --wait
+```
+
+Préparer auparavant `.env`, les données Orchard et les artefacts d'inférence
+selon leurs guides. Ouvrir http://127.0.0.1:3000 avec un compte réel et une
+parcelle affectée. Voir [le guide frontend](frontend/README.md) et
+[la validation de l'intégration](docs/VALIDATION_PREVISIONS.md).

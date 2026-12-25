@@ -63,18 +63,18 @@ async function renew(session: Session, expired: Tokens) {
   return session.renewal;
 }
 
-export async function authorized<T>(session: Session, path: string): Promise<T> {
+export async function authorized<T>(session: Session, path: string, body?: object): Promise<T> {
   const tokens = session.tokens;
   if (!tokens || session.closed) throw new ApiError(401);
   try {
-    return await gateway<T>(path, { accessToken: tokens.accessToken });
+    return await gateway<T>(path, { accessToken: tokens.accessToken, body });
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) throw error;
   }
   const rotated = await renew(session, tokens);
   if (session.closed) throw new ApiError(401);
   try {
-    return await gateway<T>(path, { accessToken: rotated.accessToken });
+    return await gateway<T>(path, { accessToken: rotated.accessToken, body });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) session.closed = true;
     throw error;

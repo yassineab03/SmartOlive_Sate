@@ -88,6 +88,9 @@ class SecurityConfiguration {
                         .pathMatchers(GET, "/api/auth/me").authenticated()
                         .pathMatchers(GET, "/api/parcels", "/api/parcels/{id}", "/api/parcels/{id}/observations")
                                 .hasAnyRole("ADMIN", "AGRONOMIST", "FARMER")
+                        .pathMatchers(GET, "/api/parcels/{id}/forecasts", "/api/parcels/{id}/forecasts/{forecastId}")
+                                .hasAnyRole("ADMIN", "AGRONOMIST", "FARMER")
+                        .pathMatchers(POST, "/api/parcels/{id}/forecasts").hasAnyRole("ADMIN", "AGRONOMIST", "FARMER")
                         .pathMatchers(POST, "/api/auth/users", "/api/admin/imports/parcels",
                                 "/api/admin/imports/observations", "/api/admin/imports/{kind}/{datasetKey}/complete")
                                 .hasRole("ADMIN")

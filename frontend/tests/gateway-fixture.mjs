@@ -9,6 +9,7 @@ const identity = {
 };
 let refreshCalls = 0;
 let revoked = false;
+let pendingForecastId;
 const tokens = (number) => ({
   accessToken: `access-${number}`, refreshToken: `refresh-${number}`, tokenType: 'Bearer',
   expiresIn: 900, refreshExpiresAt: new Date(Date.now() + 60_000).toISOString(),
@@ -31,6 +32,7 @@ createServer(async (request, response) => {
       if (email !== identity.email || password !== 'PretendPassword') return json(401, {});
       refreshCalls = 0;
       revoked = false;
+      pendingForecastId = undefined;
       return json(200, tokens(1));
     }
     case '/api/auth/me': return json(200, identity);
@@ -51,6 +53,19 @@ createServer(async (request, response) => {
       return json(200, { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
     }
     default:
+      if (/^\/api\/parcels\/[^/]+\/forecasts(?:\/[^/]+)?$/.test(path)) {
+        const body = request.method === 'POST' ? await payload() : null;
+        if (request.headers.authorization === 'Bearer access-1') {
+          pendingForecastId = body?.requestId;
+          return json(401, {});
+        }
+        if (request.headers.authorization !== 'Bearer access-2') return json(403, {});
+        if (body?.targetMonth === '2001-01') return json(422, {code:'insufficient_observations',message:'secret upstream details'});
+        if (body?.targetMonth === '2001-02') return json(502, {code:'invalid_inference_response'});
+        if (body?.targetMonth === '2001-03') return json(504, {code:'gateway_timeout'});
+        if (pendingForecastId && body?.requestId !== pendingForecastId) return json(409, {});
+        return json(200, {id:'99999999-9999-4999-8999-999999999999', ...body});
+      }
       return path.endsWith('/observations') ? json(503, {}) : json(403, {});
   }
 }).listen(3102, '127.0.0.1');

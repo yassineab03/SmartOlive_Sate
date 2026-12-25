@@ -68,4 +68,43 @@ Ouvrir exactement `http://127.0.0.1:3000`. Un autre hôte (y compris `localhost`
 ou port exige d’adapter `OLIVESMART_ORIGIN`, sinon les POST renvoient 403.
 Si Next.js tourne sur Windows, utiliser `http://127.0.0.1:8080` pour
 `OLIVESMART_GATEWAY_URL` avec le port publié par défaut. Le BFF interrompt
-les appels après 8 secondes et renvoie 503 en cas d’indisponibilité.
+les appels courants après 8 secondes ; les prévisions disposent de 65 secondes.
+La gateway limite leur réponse à 60 secondes et conserve les erreurs 502/503/504.
+
+
+## Calcul et historique des prévisions
+
+Dans une fiche parcelle, choisir le **mois cible** puis **Calculer la prévision**.
+Le service attend exactement les six mois précédents, acceptés et complets, avec
+NDVI, SAVI, rouge et NIR. Un manque de données renvoie 422 ; aucune interpolation
+n'est effectuée. Un mois historique permet de vérifier le parcours même si les
+dernières acquisitions ne sont pas encore disponibles.
+
+Le résultat présente le NDVI prévu, les versions du modèle et du prétraitement,
+les six entrées et les avertissements. **Consulter** recharge un calcul enregistré.
+Chaque nouveau calcul réussi conserve une entrée distincte. Après une erreur
+réseau, le même requestId est repris, y compris après rechargement de l'onglet
+(sessionStorage, limité au compte et à la parcelle). **Préparer un nouveau calcul**
+abandonne cette reprise. Changer le mois crée également une nouvelle demande.
+
+En démonstration, les prévisions sont entièrement fictives et volatiles ; la
+bannière l'indique. Le mode réel passe exclusivement par Next.js → Gateway →
+Analysis → Orchard/FastAPI. Les jetons restent côté serveur.
+
+Depuis la racine, après préparation du modèle et du fichier .env décrite dans
+les guides inference/analysis :
+
+```powershell
+docker compose -f compose.yaml -f compose.full.yaml --profile full up -d --build --wait
+```
+
+Ouvrir exactement http://127.0.0.1:3000 et utiliser un compte réel ayant une
+parcelle affectée. Le profil `full` active les sept services ; le fichier
+`compose.full.yaml` connecte le frontend à la gateway et la gateway à Analysis.
+Le mode démo seul reste disponible dans la configuration de base.
+
+Les scénarios `tests/forecasts.spec.ts` couvrent calcul, détail, historique,
+reprise après réponse perdue, expiration et affichage mobile. Les tests BFF
+couvrent aussi le renouvellement d'un POST avec le même requestId, la validation,
+l'origine et les erreurs amont sans exposer leur message interne.
+Voir [la recette d'intégration](../docs/VALIDATION_PREVISIONS.md).

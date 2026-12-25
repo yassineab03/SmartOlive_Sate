@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { History, Parcel, ParcelPage, Role, Viewer } from '../lib/contracts';
 import { post, request, RequestError } from '../lib/client';
+import ForecastPanel from './forecast-panel';
 import { monthlySeries } from '../lib/ndvi';
 
 const ParcelMap = dynamic(() => import('./parcel-map'), {
@@ -147,7 +148,7 @@ function Observations({ parcelId, year, onExpire }: { parcelId: string; year: nu
   </>;
 }
 
-function ParcelDetail({ parcel, onExpire }: { parcel: Parcel; onExpire: () => void }) {
+function ParcelDetail({ parcel, onExpire, viewerId, demo }: { parcel: Parcel; onExpire: () => void; viewerId: string; demo: boolean }) {
   const years = [...parcel.availableYears].sort((a, b) => b - a);
   const [selectedYear, setSelectedYear] = useState(years[0]);
   const [mappedParcel] = useState([parcel]);
@@ -175,12 +176,13 @@ function ParcelDetail({ parcel, onExpire }: { parcel: Parcel; onExpire: () => vo
           <div><dt>Référence</dt><dd>{parcel.sourceId}</dd></div></dl>
       </aside>
     </div>
+    <ForecastPanel key={parcel.id} parcel={parcel} viewerId={viewerId} demo={demo} onExpire={onExpire} />
   </>;
 }
 
-function ParcelScreen({ id, onExpire }: { id: string; onExpire: () => void }) {
+function ParcelScreen({ id, onExpire, viewerId, demo }: { id: string; onExpire: () => void; viewerId: string; demo: boolean }) {
   const parcel = useResource<Parcel>(`parcels/${encodeURIComponent(id)}`, onExpire);
-  if (parcel.data) return <ParcelDetail key={parcel.data.id} parcel={parcel.data} onExpire={onExpire} />;
+  if (parcel.data) return <ParcelDetail key={parcel.data.id} parcel={parcel.data} onExpire={onExpire} viewerId={viewerId} demo={demo} />;
   return <><Link href="/" className="back">← Toutes les parcelles</Link>
     <Status error={parcel.error} retry={parcel.retry}>Chargement de la parcelle…</Status></>;
 }
@@ -235,7 +237,7 @@ export function Workspace({ demo, parcelId }: { demo: boolean; parcelId?: string
     <main className="shell content">
       {viewer.demo && <p className="demo-tag">Démonstration · Données simulées</p>}
       {notice && <Status error={notice} />}
-      {parcelId ? <ParcelScreen id={parcelId} onExpire={expire} /> : <Dashboard onExpire={expire} />}
+      {parcelId ? <ParcelScreen id={parcelId} onExpire={expire} viewerId={viewer.identity.id} demo={viewer.demo} /> : <Dashboard onExpire={expire} />}
     </main>
   </>;
 }

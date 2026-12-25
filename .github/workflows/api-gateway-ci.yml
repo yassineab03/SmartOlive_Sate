@@ -7,6 +7,7 @@ on:
       - 'backend/api-gateway/**'
       - '!backend/api-gateway/**/*.md'
       - 'compose.yaml'
+      - 'compose.full.yaml'
       - '.env.example'
       - 'backend/auth-service/openapi.yaml'
       - 'docs/contracts/orchard.openapi.yaml'
@@ -53,3 +54,6 @@ jobs:
         run: |
           docker compose --env-file .env.example --profile gateway config --quiet
           docker buildx build --check backend/api-gateway
+
+      - name: Validate complete forecast stack configuration
+        run: docker compose --env-file .env.example -f compose.yaml -f compose.full.yaml --profile full config --quiet
