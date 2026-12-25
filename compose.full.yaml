@@ -1,0 +1,15 @@
+services:
+  frontend:
+    environment:
+      OLIVESMART_MODE: gateway
+      OLIVESMART_GATEWAY_URL: http://api-gateway:8080
+      OLIVESMART_ORIGIN: http://127.0.0.1:${FRONTEND_PORT:-3000}
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+  api-gateway:
+    environment:
+      ANALYSIS_SERVICE_URL: http://analysis-service:8080
+    depends_on:
+      analysis-service:
+        condition: service_healthy

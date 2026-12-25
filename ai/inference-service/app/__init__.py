@@ -1,0 +1,1 @@
+"""OliveSmart inference service."""

@@ -7,6 +7,7 @@ Bearer original. Elle valide les JWT RS256 via JWKS sans découverte OIDC.
 | --- | --- |
 | Gateway | `GET /actuator/health` public |
 | Auth-service | Sous `/api/auth`, POST login, refresh et logout et GET `.well-known/jwks.json` publics. GET me exige une identité valide. POST users exige ADMIN. |
+| Analysis-service | GET liste/détail et POST calcul sous `/api/parcels/{id}/forecasts` pour ADMIN, AGRONOMIST et FARMER. Analysis recontrôle l’accès actuel à la parcelle via Orchard. |
 | Orchard-service | GET liste, détail et observations sous `/api/parcels` pour ADMIN, AGRONOMIST et FARMER. Les imports et affectations du [contrat](../../docs/contracts/README.md) sous `/api/admin` exigent ADMIN. |
 
 Les autres méthodes et chemins sont refusés. Orchard vérifie les affectations
@@ -18,6 +19,7 @@ et renvoie le même 404 pour une parcelle absente ou inaccessible.
 | --- | --- | --- |
 | `AUTH_SERVICE_URL` | `http://localhost:8081` | `http://auth-service:8080` |
 | `ORCHARD_SERVICE_URL` | `http://localhost:8082` | `http://orchard-service:8080` |
+| `ANALYSIS_SERVICE_URL` | `http://localhost:8083` | `http://analysis-service:8080` |
 | `AUTH_JWKS_URI` | `http://localhost:8081/api/auth/.well-known/jwks.json` | `http://auth-service:8080/api/auth/.well-known/jwks.json` |
 
 `AUTH_ISSUER` doit correspondre exactement au claim `iss` dans les trois services
@@ -100,3 +102,15 @@ L’option `--wait-expiry` attend 16 min 15 s avant quatre lectures concurrentes
 Leur succès confirme la continuité de session. Le nombre de rotations nécessite
 une vérification distincte côté Auth-service. Ne jamais enregistrer les
 identifiants dans le dépôt.
+
+
+## Routage des prévisions
+
+La route forecasts précède la route générale `/api/parcels/**` ; son délai de
+réponse est de 60 secondes, contre 15 secondes par défaut pour les autres routes.
+Le Bearer, le corps JSON (dont requestId) et les paramètres de pagination sont
+conservés. Les droits métier, le contrôle des six mois et l'idempotence relèvent
+d'Analysis. Le frontend utilise un BFF avec un délai de 65 secondes pour ce parcours.
+Le profil gateway seul conserve ses dépendances auth/orchard ; le fichier
+`compose.full.yaml` ajoute Analysis à ses dépendances pour la pile complète.
+Voir [la recette des prévisions](../../docs/VALIDATION_PREVISIONS.md).

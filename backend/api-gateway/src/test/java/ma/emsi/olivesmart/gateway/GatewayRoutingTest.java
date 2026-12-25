@@ -35,6 +35,7 @@ class GatewayRoutingTest {
     private static final String JWKS = "/api/auth/.well-known/jwks.json";
     private static final DisposableServer AUTH = upstream("auth");
     private static final DisposableServer ORCHARD = upstream("orchard");
+    private static final DisposableServer ANALYSIS = upstream("analysis");
     private WebTestClient anonymous;
     private WebTestClient client;
 
@@ -75,12 +76,14 @@ class GatewayRoutingTest {
         registry.add("AUTH_JWKS_URI", () -> "http://127.0.0.1:" + AUTH.port() + JWKS);
         registry.add("AUTH_SERVICE_URL", () -> "http://127.0.0.1:" + AUTH.port());
         registry.add("ORCHARD_SERVICE_URL", () -> "http://127.0.0.1:" + ORCHARD.port());
+        registry.add("ANALYSIS_SERVICE_URL", () -> "http://127.0.0.1:" + ANALYSIS.port());
     }
 
     @AfterAll
     static void stopServers() {
         AUTH.disposeNow();
         ORCHARD.disposeNow();
+        ANALYSIS.disposeNow();
     }
 
     @BeforeEach
@@ -97,6 +100,33 @@ class GatewayRoutingTest {
                 .expectHeader().valueEquals("X-Service", "orchard")
                 .expectHeader().valueEquals("X-Method", "GET")
                 .expectHeader().valueEquals("X-Uri", uri);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "AGRONOMIST", "FARMER"})
+    void forecastRoutesReachAnalysis(String role) {
+        String token = TestTokens.sign(c -> c.claim("roles", List.of(role)));
+        var user = anonymous.mutate().defaultHeader("Authorization", "Bearer " + token).build();
+        for (String path : List.of("/api/parcels/abc/forecasts?page=2&size=5", "/api/parcels/abc/forecasts/xyz")) {
+            user.get().uri(path).exchange().expectStatus().isOk()
+                .expectHeader().valueEquals("X-Service", "analysis")
+                .expectHeader().valueEquals("X-Uri", path);
+            unauthorized(anonymous.get().uri(path).exchange());
+        }
+        user.post().uri("/api/parcels/abc/forecasts").contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{\"targetMonth\":\"2025-02\"}").exchange().expectStatus().isOk()
+            .expectHeader().valueEquals("X-Service", "analysis")
+            .expectHeader().valueEquals("X-Method", "POST")
+            .expectBody(String.class).isEqualTo("{\"targetMonth\":\"2025-02\"}");
+        unauthorized(anonymous.post().uri("/api/parcels/abc/forecasts").exchange());
+        forbidden(user.delete().uri("/api/parcels/abc/forecasts/xyz").exchange());
+    }
+
+    @Test
+    void forecastsPreserveBearer() {
+        client.get().uri("/api/parcels/abc/forecasts").exchange().expectStatus().isOk()
+            .expectHeader().valueEquals("X-Service", "analysis")
+            .expectHeader().valueEquals("X-Auth-Received", "true");
     }
 
     @Test

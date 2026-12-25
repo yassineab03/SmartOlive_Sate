@@ -1,0 +1,12 @@
+{
+  "target_month": "2025-02",
+  "predicted_ndvi": 0.40607190132141113,
+  "model_version": "sentinel_enriched_active_20261205-GRU_50-023da3b13129",
+  "preprocessing_version": "causal_spatial100m_v2",
+  "horizon_months": 1,
+  "warnings": [
+    "One-step NDVI forecast; not a water-stress or disease diagnosis.",
+    "Retrospective research evaluation; prospective agronomic reliability is not established.",
+    "No calibrated confidence interval. Output is not clipped to [-1, 1]."
+  ]
+}

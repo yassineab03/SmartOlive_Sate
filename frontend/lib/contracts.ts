@@ -45,3 +45,12 @@ export type Observation = {
 };
 export type History = { parcelId: string; year: number; items: Observation[]; validCount: number };
 export type Viewer = { identity: Identity; demo: boolean };
+
+export type Forecast = {
+  id: string; parcelId: string; requestedBy: string; requestId: string;
+  createdAt: string; targetMonth: string; predictedNdvi: number;
+  modelVersion: string; preprocessingVersion: string; horizonMonths: 1;
+  inputObservations: { month: string; ndvi: number; savi: number; red: number; nir: number; accepted: true }[];
+  inputProvenance: Record<string, unknown>[]; warnings: string[];
+};
+export type ForecastPage = { items: Forecast[]; page: number; size: number; totalElements: number; totalPages: number };

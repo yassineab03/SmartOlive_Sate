@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: analysis-service
+  datasource:
+    url: ${ANALYSIS_DB_URL:jdbc:postgresql://localhost:5432/analysis}
+    username: ${ANALYSIS_DB_USER:analysis_app}
+    password: ${ANALYSIS_DB_PASSWORD:}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: none
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+app:
+  issuer: ${AUTH_ISSUER:http://localhost:8081}
+  audience: olivesmart-api
+  jwks-uri: ${AUTH_JWKS_URI:http://localhost:8081/api/auth/.well-known/jwks.json}
+  orchard-url: ${ORCHARD_SERVICE_URL:http://localhost:8082}
+  inference-url: ${INFERENCE_SERVICE_URL:http://localhost:8000}
+  connect-timeout-ms: ${UPSTREAM_CONNECT_TIMEOUT_MS:3000}
+  response-timeout-ms: ${UPSTREAM_RESPONSE_TIMEOUT_MS:15000}
