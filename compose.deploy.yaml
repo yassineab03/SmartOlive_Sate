@@ -1,0 +1,64 @@
+name: ${OLIVESMART_COMPOSE_PROJECT:-olivesmart}
+
+# Apply after compose.yaml and compose.full.yaml. No workspace bind mounts remain.
+services:
+  frontend:
+    build: !reset null
+    image: ${OLIVESMART_IMAGE_PREFIX:-olivesmart}-frontend:${OLIVESMART_IMAGE_TAG:?Set the built image revision}
+    pull_policy: never
+  api-gateway:
+    build: !reset null
+    image: ${OLIVESMART_IMAGE_PREFIX:-olivesmart}-api-gateway:${OLIVESMART_IMAGE_TAG:?Set the built image revision}
+    pull_policy: never
+  auth-service:
+    build: !reset null
+    image: ${OLIVESMART_IMAGE_PREFIX:-olivesmart}-auth-service:${OLIVESMART_IMAGE_TAG:?Set the built image revision}
+    pull_policy: never
+  orchard-service:
+    build: !reset null
+    image: ${OLIVESMART_IMAGE_PREFIX:-olivesmart}-orchard-service:${OLIVESMART_IMAGE_TAG:?Set the built image revision}
+    pull_policy: never
+  analysis-service:
+    build: !reset null
+    image: ${OLIVESMART_IMAGE_PREFIX:-olivesmart}-analysis-service:${OLIVESMART_IMAGE_TAG:?Set the built image revision}
+    pull_policy: never
+  inference-service:
+    build: !reset null
+    image: ${OLIVESMART_IMAGE_PREFIX:-olivesmart}-inference-service:${OLIVESMART_IMAGE_TAG:?Set the built image revision}
+    pull_policy: never
+    volumes: !override
+      - type: volume
+        source: gru_model
+        target: /models
+        read_only: true
+  postgres:
+    volumes: !override
+      - type: volume
+        source: postgres_data
+        target: /var/lib/postgresql/data
+      - type: volume
+        source: postgres_scripts
+        target: /opt/olivesmart
+        read_only: true
+        volume:
+          subpath: scripts
+      - type: volume
+        source: postgres_scripts
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+        volume:
+          subpath: init
+
+volumes:
+  postgres_data:
+    external: true
+    name: ${OLIVESMART_POSTGRES_VOLUME:-olivesmart_postgres_data}
+  auth_keys:
+    external: true
+    name: ${OLIVESMART_AUTH_KEYS_VOLUME:-olivesmart_auth_keys}
+  gru_model:
+    external: true
+    name: ${OLIVESMART_MODEL_VOLUME:?Prepare the GRU volume first}
+  postgres_scripts:
+    external: true
+    name: ${OLIVESMART_POSTGRES_SCRIPTS_VOLUME:?Prepare the PostgreSQL scripts volume first}

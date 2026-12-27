@@ -25,6 +25,8 @@ out/
 target/
 dist/
 coverage/
+.scannerwork/
+/reports/
 # Nouveaux artefacts conservés localement. Les fichiers déjà suivis le restent.
 ai/research/data/raw/
 ai/research/data/processed/

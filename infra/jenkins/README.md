@@ -1,5 +1,8 @@
 # Outils CI OliveSmart pour Jenkins Linux
 
+Le pipeline et le job `olivesmart-dev` sont décrits dans
+[`PIPELINE.md`](PIPELINE.md). Le `Jenkinsfile` se trouve à la racine du dépôt.
+
 Ces environnements complètent le Jenkins existant sans modifier ses installations
 globales, plugins, credentials ou autres projets. Les outils sont disponibles dans
 trois images propres à OliveSmart ; ils ne sont pas installés dans le PATH global
@@ -109,8 +112,10 @@ Jenkins conservé dans un volume Docker nommé, comme l’installation actuelle.
 
 ## SonarQube et secrets
 
-La configuration des projets, des tokens et des Quality Gates viendra à l’étape
-SonarQube. Utiliser une configuration OliveSmart dédiée avec
+Les configurations des six modules et le script de provisionnement sont dans
+[`../sonar/README.md`](../sonar/README.md). La création des projets et des tokens
+nécessite un accès administrateur SonarQube ; elle n’est pas réalisée par la
+validation des outils ci-dessus. Utiliser une configuration OliveSmart dédiée avec
 `SONAR_HOST_URL=http://host.docker.internal:9999`. Injecter `SONAR_TOKEN` avec
 les credentials Jenkins : le lanceur transmet son nom d’environnement, jamais sa
 valeur en argument. Ne pas ajouter de token dans ce dossier ou dans Git.
