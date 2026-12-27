@@ -1,10 +1,9 @@
 FROM python:3.12-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MODEL_DIR=/models INFERENCE_THREADS=2
-COPY requirements.txt ./
+COPY requirements-linux-cpu.lock.txt ./
 # CPU wheels: no CUDA runtime or research/training dependencies.
-RUN pip install --no-cache-dir 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir -r requirements.txt \
+RUN pip install --no-cache-dir -r requirements-linux-cpu.lock.txt \
     && useradd --uid 10001 --create-home app
 COPY --chown=app:app app ./app
 USER app

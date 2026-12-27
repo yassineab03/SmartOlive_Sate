@@ -1,0 +1,15 @@
+# Enabled only by the monitoring Compose overlay. No business endpoint is opened.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+olivesmart:
+  metrics:
+    password: ${OLIVESMART_METRICS_PASSWORD}

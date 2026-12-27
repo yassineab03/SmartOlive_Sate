@@ -39,6 +39,11 @@ années ni un diagnostic de stress hydrique.
 
 ## Vérifier sur ce poste
 
+La supervision locale optionnelle (Prometheus **9091**, Grafana **3001**) est
+décrite dans [le guide de supervision](infra/monitoring/README.md). Elle utilise
+des fichiers Compose et des volumes dédiés, avec des endpoints de métriques
+authentifiés. Elle ne modifie pas les autres projets du poste.
+
 Depuis la racine, dans PowerShell :
 
 ```powershell

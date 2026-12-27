@@ -1,0 +1,23 @@
+# Optional application overlay, after compose.yaml and compose.full.yaml.
+# Generate the ignored collector.env with scripts/setup-monitoring.ps1 first.
+services:
+  api-gateway:
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,monitoring
+    env_file: ./.runtime/monitoring/collector.env
+  auth-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: local,monitoring
+    env_file: ./.runtime/monitoring/collector.env
+  orchard-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: monitoring
+    env_file: ./.runtime/monitoring/collector.env
+  analysis-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: monitoring
+    env_file: ./.runtime/monitoring/collector.env
+  inference-service:
+    environment:
+      METRICS_ENABLED: 'true'
+    env_file: ./.runtime/monitoring/collector.env
