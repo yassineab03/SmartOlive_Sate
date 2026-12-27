@@ -3,7 +3,7 @@ WORKDIR /build
 COPY pom.xml ./
 COPY src ./src
 COPY docker/Healthcheck.java ./docker/Healthcheck.java
-RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp verify && javac -d /build/healthcheck docker/Healthcheck.java
+RUN --mount=type=cache,id=olivesmart-maven,target=/root/.m2,sharing=locked mvn -B -ntp verify && javac -d /build/healthcheck docker/Healthcheck.java
 
 FROM eclipse-temurin:21-jre
 RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home app \

@@ -57,6 +57,10 @@ pipeline {
         stage('Vérification des outils') {
             steps { sh 'sh infra/jenkins/preflight.sh' }
         }
+        stage('Préparer Buildx OliveSmart') {
+            when { expression { params.DEPLOY_TO_DEV } }
+            steps { sh 'sh infra/jenkins/prepare-buildx.sh' }
+        }
         stage('Build, tests et SonarQube par composant') {
             parallel {
                 stage('Frontend — Next.js') {
