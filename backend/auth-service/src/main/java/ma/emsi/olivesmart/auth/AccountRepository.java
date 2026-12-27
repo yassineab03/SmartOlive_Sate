@@ -22,6 +22,19 @@ class AccountRepository {
     Optional<User> byId(UUID id) {
         return jdbc.query("SELECT * FROM auth_users WHERE id = ?", users, id).stream().findFirst();
     }
+    Optional<User> lockByEmail(String email) {
+        return jdbc.query("SELECT * FROM auth_users WHERE email = ? FOR UPDATE",users,email).stream().findFirst();
+    }
+    Optional<User> lockById(UUID id) {
+        return jdbc.query("SELECT * FROM auth_users WHERE id = ? FOR UPDATE",users,id).stream().findFirst();
+    }
+    void updateName(UUID id,String name) {
+        jdbc.update("UPDATE auth_users SET display_name = ? WHERE id = ?",name,id);
+    }
+    void updatePassword(UUID id,String hash,Instant now) {
+        jdbc.update("UPDATE auth_users SET password_hash = ? WHERE id = ?",hash,id);
+        jdbc.update("UPDATE auth_refresh_families SET revoked_at = COALESCE(revoked_at, ?) WHERE user_id = ?",Timestamp.from(now),id);
+    }
     void insertUser(User user, Instant now) {
         jdbc.update("INSERT INTO auth_users(id,email,display_name,password_hash,role,enabled,created_at) VALUES (?,?,?,?,?,?,?)",
                 user.id(), user.email(), user.displayName(), user.passwordHash(), user.role().name(), user.enabled(), Timestamp.from(now));

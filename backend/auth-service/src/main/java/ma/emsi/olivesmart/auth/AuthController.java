@@ -16,6 +16,9 @@ import static ma.emsi.olivesmart.auth.Accounts.*;
 class AuthController {
     record Login(@NotBlank @Email @Size(max=254) String email, @NotBlank @Size(max=128) String password) {}
     record RefreshInput(@NotBlank @Pattern(regexp="[A-Za-z0-9_-]{43}") String refreshToken) {}
+    record ProfileInput(@NotBlank @Size(max=100) String displayName) {}
+    record PasswordInput(@NotBlank @Size(max=128) String currentPassword,
+                         @NotBlank @Size(min=12,max=128) String newPassword) {}
     record CreateUser(@NotBlank @Email @Size(max=254) String email,
                       @NotBlank @Size(max=100) String displayName,
                       @NotBlank @Size(min=12,max=128) String password, @NotNull Role role) {}
@@ -40,6 +43,16 @@ class AuthController {
     }
     @GetMapping("/me")
     AuthService.Identity me(@AuthenticationPrincipal Jwt jwt) { return service.me(UUID.fromString(jwt.getSubject())); }
+    @PostMapping("/me/profile")
+    AuthService.Identity profile(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody ProfileInput input) {
+        return service.updateProfile(UUID.fromString(jwt.getSubject()),input.displayName());
+    }
+    @PostMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void password(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody PasswordInput input,HttpServletRequest request) {
+        limiter.check("password:"+jwt.getSubject(),request.getRemoteAddr());
+        service.changePassword(UUID.fromString(jwt.getSubject()),input.currentPassword(),input.newPassword());
+    }
     @PostMapping("/users")
     @ResponseStatus(HttpStatus.CREATED)
     AuthService.Identity create(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody CreateUser input) {

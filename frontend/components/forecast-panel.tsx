@@ -127,14 +127,10 @@ export default function ForecastPanel({ parcel, viewerId, demo, onExpire }: {
         <dl className="forecast-meta"><div><dt>Calculé le</dt><dd>{date(selected.createdAt)}</dd></div>
           <div><dt>Modèle</dt><dd>{selected.modelVersion}</dd></div>
           <div><dt>Prétraitement</dt><dd>{selected.preprocessingVersion}</dd></div></dl>
-        <p className="forecast-help">Une prévision de végétation ne constitue pas un diagnostic de maladie ou de stress hydrique.
-          Aucun intervalle de confiance calibré n’est disponible.</p>
-        <details className="forecast-details"><summary>Voir les six mois d’entrée et les avertissements</summary>
+        <details className="forecast-details"><summary>Voir les six mois d’entrée</summary>
           <div className="forecast-table-wrap"><table><thead><tr><th>Mois observé</th><th>NDVI observé</th><th>SAVI</th><th>Rouge</th><th>NIR</th></tr></thead>
             <tbody>{selected.inputObservations.map((o) => <tr key={o.month}><th scope="row">{o.month}</th>
               <td>{number.format(o.ndvi)}</td><td>{number.format(o.savi)}</td><td>{number.format(o.red)}</td><td>{number.format(o.nir)}</td></tr>)}</tbody></table></div>
-          <p className="forecast-help">Le résultat prédit est distinct de ces observations ; les mois absents ne sont pas interpolés.</p>
-          <ul className="forecast-warnings">{selected.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul>
         </details>
       </article>}
       <div className="section-heading forecast-history-heading"><h3>Historique des prévisions</h3>

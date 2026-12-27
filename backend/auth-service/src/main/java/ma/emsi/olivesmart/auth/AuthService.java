@@ -26,7 +26,7 @@ class AuthService {
     static String normalize(String email) { return email.strip().toLowerCase(Locale.ROOT); }
     @Transactional
     public Session login(String email,String password) {
-        User user=repository.byEmail(normalize(email)).orElse(null);
+        User user=repository.lockByEmail(normalize(email)).orElse(null);
         boolean matches=passwords.matches(password,user==null ? dummyHash : user.passwordHash());
         if (user==null || !matches || !user.enabled()) throw ApiFailure.unauthorized();
         Instant now=clock.instant(); UUID family=UUID.randomUUID(); Instant expiry=now.plus(properties.refreshTtl());
@@ -64,6 +64,30 @@ class AuthService {
     Identity me(UUID userId) {
         User user=repository.byId(userId).filter(User::enabled).orElseThrow(ApiFailure::unauthorized);
         return identity(user);
+    }
+    private User admin(UUID actor) {
+        User user=repository.lockById(actor).filter(User::enabled).orElseThrow(ApiFailure::unauthorized);
+        if (user.role()!=Role.ADMIN) throw new ApiFailure(403,"forbidden","Administrator access required");
+        return user;
+    }
+    @Transactional
+    public Identity updateProfile(UUID actor,String displayName) {
+        admin(actor);
+        String name=displayName.strip();
+        if (name.isEmpty() || name.length()>100) throw new ApiFailure(400,"invalid_request","Invalid display name");
+        repository.updateName(actor,name);
+        return identity(repository.byId(actor).orElseThrow(ApiFailure::unauthorized));
+    }
+    @Transactional
+    public void changePassword(UUID actor,String currentPassword,String newPassword) {
+        User user=admin(actor);
+        if (!passwords.matches(currentPassword,user.passwordHash()))
+            throw new ApiFailure(403,"current_password_invalid","Current password is incorrect");
+        if (newPassword.length()<12 || newPassword.length()>128 || newPassword.isBlank())
+            throw new ApiFailure(400,"invalid_request","Password must contain 12 to 128 characters");
+        if (passwords.matches(newPassword,user.passwordHash()))
+            throw new ApiFailure(400,"password_unchanged","Choose a different password");
+        repository.updatePassword(actor,passwords.encode(newPassword),clock.instant());
     }
     @Transactional
     public Identity createUser(UUID actor,String email,String displayName,String password,Role role) {

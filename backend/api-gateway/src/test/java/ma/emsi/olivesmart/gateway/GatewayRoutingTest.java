@@ -135,6 +135,19 @@ class GatewayRoutingTest {
                 .expectHeader().valueEquals("X-Service", "orchard")
                 .expectHeader().valueEquals("X-Auth-Received", "true");
     }
+    @Test
+    void administratorProfileWritesReachAuthAndOtherRolesAreDenied() {
+        for (String endpoint : List.of("profile", "password")) {
+            String path="/api/auth/me/"+endpoint;
+            client.post().uri(path).contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
+                    .exchange().expectStatus().isOk().expectHeader().valueEquals("X-Service","auth");
+            unauthorized(anonymous.post().uri(path).exchange());
+            for (String role : List.of("FARMER","AGRONOMIST")) {
+                String token=TestTokens.sign(c -> c.claim("roles",List.of(role)));
+                forbidden(anonymous.post().uri(path).headers(h -> h.setBearerAuth(token)).exchange());
+            }
+        }
+    }
 
     @Test
     void identityHeadersCannotReplaceBearerOrElevateRole() {

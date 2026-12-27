@@ -52,3 +52,42 @@ test('prévisions : renouvellement POST, validation et erreurs sans fuite amont'
   }
   await request.post(`${endpoint}/logout`, { headers: { Origin: origin }, data: {} });
 });
+
+test('espace admin : droits, profil persistant et changement de mot de passe', async ({ page, request }) => {
+  const credentials = { email: 'gateway@olivesmart.test', password: 'PretendPassword' };
+  await request.post(`${endpoint}/login`, { headers: { Origin: origin }, data: credentials });
+  expect((await request.post(`${endpoint}/account/profile`, { headers: { Origin: origin }, data: { displayName: 'Forbidden' } })).status()).toBe(403);
+  await request.post(`${endpoint}/logout`, { headers: { Origin: origin }, data: {} });
+  await page.goto('/?view=admin');
+  await page.getByLabel('Adresse email').fill('admin@olivesmart.test');
+  await page.getByLabel('Mot de passe', { exact: true }).fill('PretendAdminPassword');
+  await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Votre espace administrateur' })).toBeVisible();
+  expect((await page.request.post(`${endpoint}/account/profile`, { headers: { Origin: 'https://outside.test' }, data: { displayName: 'No' } })).status()).toBe(403);
+  expect((await page.request.post(`${endpoint}/account/profile`, { headers: { Origin: origin }, data: { displayName: 'No', role: 'ADMIN' } })).status()).toBe(400);
+  await page.getByLabel('Nom d’utilisateur affiché').fill('Yassine validation');
+  await page.getByRole('button', { name: 'Enregistrer le nom' }).click();
+  await expect(page.getByRole('status')).toHaveText('Votre nom d’utilisateur a été enregistré.');
+  await expect(page.locator('.sidebar-account')).toContainText('Yassine validation');
+  await page.reload();
+  await expect(page.getByLabel('Nom d’utilisateur affiché')).toHaveValue('Yassine validation');
+  await page.getByLabel('Mot de passe actuel', { exact: true }).fill('wrong-password');
+  await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('UpdatedAdminPassword2026');
+  await page.getByLabel('Confirmer le nouveau mot de passe').fill('DifferentPassword2026');
+  await page.getByRole('button', { name: 'Modifier le mot de passe' }).click();
+  await expect(page.locator('.account-alert')).toContainText('ne correspondent pas');
+  await page.getByLabel('Confirmer le nouveau mot de passe').fill('UpdatedAdminPassword2026');
+  await page.getByRole('button', { name: 'Modifier le mot de passe' }).click();
+  await expect(page.locator('.account-alert')).toHaveText('Le mot de passe actuel est incorrect.');
+  await page.getByLabel('Mot de passe actuel', { exact: true }).fill('PretendAdminPassword');
+  await page.getByRole('button', { name: 'Modifier le mot de passe' }).click();
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
+  expect((await page.request.get(`${endpoint}/session`)).status()).toBe(401);
+  await page.getByLabel('Adresse email').fill('admin@olivesmart.test');
+  await page.getByLabel('Mot de passe', { exact: true }).fill('PretendAdminPassword');
+  await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
+  await expect(page.locator('.login-card [role="alert"]')).toHaveText('Email ou mot de passe incorrect.');
+  await page.getByLabel('Mot de passe', { exact: true }).fill('UpdatedAdminPassword2026');
+  await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
+  await expect(page.getByLabel('Nom d’utilisateur affiché')).toHaveValue('Yassine validation');
+});

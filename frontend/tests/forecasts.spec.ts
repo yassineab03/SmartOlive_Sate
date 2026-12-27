@@ -5,7 +5,7 @@ async function enter(page: import('@playwright/test').Page) {
   await page.getByLabel('Adresse email').fill('demo@olivesmart.test');
   await page.getByLabel('Mot de passe').fill('OliveDemo2026');
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
-  await page.getByRole('link', { name: /Oliveraie Al Haouz/ }).click();
+  await page.locator('.parcel-list').getByRole('link', { name: /Oliveraie Al Haouz/ }).click();
   await expect(page.getByRole('heading', { name: 'Prévisions NDVI' })).toBeVisible();
 }
 
@@ -15,7 +15,7 @@ test('calcul, historique, détail et absence de débordement', async ({ page }, 
   await page.getByLabel('Mois cible').fill('2025-02');
   await page.getByRole('button', { name: 'Calculer la prévision', exact: true }).click();
   await expect(page.getByTestId('predicted-ndvi')).toHaveText('0,54');
-  await page.getByText('Voir les six mois d’entrée et les avertissements').click();
+  await page.getByText('Voir les six mois d’entrée', { exact: true }).click();
   await expect(page.locator('.forecast-details tbody tr')).toHaveCount(6);
   await expect(page.locator('.forecast-history li').first()).toBeVisible();
   await page.reload();

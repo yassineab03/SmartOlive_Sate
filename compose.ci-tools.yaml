@@ -1,0 +1,32 @@
+name: olivesmart-ci-tools
+
+services:
+  frontend-tools:
+    image: olivesmart-ci-frontend:1
+    build:
+      context: ./frontend
+      dockerfile: ../infra/jenkins/frontend.Dockerfile
+    init: true
+    shm_size: 512m
+    mem_limit: 2g
+    cpus: 2
+    network_mode: none
+
+  python-tools:
+    image: olivesmart-ci-python:1
+    build:
+      context: ./ai/inference-service
+      dockerfile: ../../infra/jenkins/python.Dockerfile
+    init: true
+    mem_limit: 2g
+    cpus: 2
+    network_mode: none
+
+  sonar-tools:
+    image: olivesmart-ci-sonar:1
+    build:
+      context: ./infra/jenkins
+      dockerfile: sonar.Dockerfile
+    init: true
+    mem_limit: 2g
+    cpus: 2
