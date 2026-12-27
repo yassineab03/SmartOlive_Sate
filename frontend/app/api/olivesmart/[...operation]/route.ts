@@ -3,7 +3,7 @@ import { demoCreate, demoList, demoGet } from '../../../../lib/server/demo-forec
 import type { Credentials, Identity } from '../../../../lib/contracts';
 import { demoHistory, demoLogin, demoParcelDetail, demoParcelPage } from '../../../../lib/demo';
 import { ApiError, demoMode, identity, login, revoke } from '../../../../lib/server/gateway';
-import { authorized, closeSession, createSession, requireSession, sessionCookie } from '../../../../lib/server/sessions';
+import { authorized, closeSession, closeUserSessions, createSession, requireSession, sessionCookie } from '../../../../lib/server/sessions';
 
 type Context = { params: Promise<{ operation: string[] }> };
 const headers = { 'Cache-Control': 'no-store' };
@@ -29,7 +29,13 @@ const cookieOptions = () => ({
 
 function errorResponse(error: unknown, signingIn = false) {
   const status = error instanceof ApiError && error.status in messages ? error.status : 503;
-  const message = status === 401 && signingIn ? 'Email ou mot de passe incorrect.' : messages[status];
+  const profileMessages: Record<string, string> = {
+    current_password_invalid: 'Le mot de passe actuel est incorrect.',
+    password_unchanged: 'Choisissez un mot de passe différent du précédent.',
+    profile_demo_unavailable: 'La modification du compte nécessite une connexion aux services réels.',
+  };
+  const message = error instanceof ApiError && error.code && profileMessages[error.code]
+    ? profileMessages[error.code] : status === 401 && signingIn ? 'Email ou mot de passe incorrect.' : messages[status];
   const response = json({ message, ...(error instanceof ApiError && error.code ? { code: error.code } : {}) }, status);
   if (status === 401 && !signingIn) response.cookies.set(sessionCookie, '', { ...cookieOptions(), maxAge: 0 });
   return response;
@@ -61,6 +67,29 @@ export async function POST(request: NextRequest, context: Context) {
     if (request.headers.get('origin') !== origin ||
         request.headers.get('content-type')?.split(';')[0] !== 'application/json') throw new ApiError(403);
     const id = request.cookies.get(sessionCookie)?.value;
+    if (operation === 'account/profile' || operation === 'account/password') {
+      const session = requireSession(id);
+      if (demoMode()) throw new ApiError(403, 'profile_demo_unavailable');
+      const viewer = await authorized<Identity>(session, '/api/auth/me');
+      if (!viewer.roles.includes('ADMIN')) throw new ApiError(403);
+      const body: unknown = await request.json().catch(() => null);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400);
+      if (operation === 'account/profile') {
+        if (Object.keys(body).join(',') !== 'displayName' || !('displayName' in body) ||
+            typeof body.displayName !== 'string' || !body.displayName.trim() || body.displayName.trim().length > 100) throw new ApiError(400);
+        const updated = await authorized<Identity>(session, '/api/auth/me/profile', { displayName: body.displayName.trim() });
+        session.identity = updated;
+        return json({ identity: updated, demo: false });
+      }
+      if (Object.keys(body).sort().join(',') !== 'currentPassword,newPassword' ||
+          !('currentPassword' in body) || typeof body.currentPassword !== 'string' || !body.currentPassword || body.currentPassword.length > 128 ||
+          !('newPassword' in body) || typeof body.newPassword !== 'string' || !body.newPassword.trim() || body.newPassword.length < 12 || body.newPassword.length > 128) throw new ApiError(400);
+      await authorized<void>(session, '/api/auth/me/password', { currentPassword: body.currentPassword, newPassword: body.newPassword });
+      closeUserSessions(viewer.id);
+      const response = new NextResponse(null, { status: 204, headers });
+      response.cookies.set(sessionCookie, '', { ...cookieOptions(), maxAge: 0 });
+      return response;
+    }
     if (operation === 'logout') {
       const response = new NextResponse(null, { status: 204, headers });
       response.cookies.set(sessionCookie, '', { ...cookieOptions(), maxAge: 0 });

@@ -32,6 +32,13 @@ export async function closeSession(id: string | undefined) {
   if (session.tokens) await revoke(session.tokens.refreshToken);
 }
 
+// The authentication service already revoked every refresh family after a password change.
+export function closeUserSessions(userId: string) {
+  for (const [key, session] of sessions) {
+    if (session.identity.id === userId) { session.closed = true; sessions.delete(key); }
+  }
+}
+
 export function createSession(identity: Identity, tokens?: Tokens) {
   const now = Date.now();
   for (const [key, session] of sessions) {

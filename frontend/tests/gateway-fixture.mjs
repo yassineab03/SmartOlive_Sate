@@ -10,6 +10,8 @@ const identity = {
 let refreshCalls = 0;
 let revoked = false;
 let pendingForecastId;
+const admin = { ...identity, id: '68686868-6868-4868-8868-686868686868', email: 'admin@olivesmart.test', displayName: 'Admin de test', roles: ['ADMIN'] };
+let adminPassword = 'PretendAdminPassword';
 const tokens = (number) => ({
   accessToken: `access-${number}`, refreshToken: `refresh-${number}`, tokenType: 'Bearer',
   expiresIn: 900, refreshExpiresAt: new Date(Date.now() + 60_000).toISOString(),
@@ -29,13 +31,26 @@ createServer(async (request, response) => {
     case '/': return json(200, { refreshCalls, revoked });
     case '/api/auth/login': {
       const { email, password } = await payload();
+      if (email === admin.email) return password === adminPassword ? json(200, { ...tokens(1), accessToken: 'admin-access', refreshToken: 'admin-refresh' }) : json(401, {});
       if (email !== identity.email || password !== 'PretendPassword') return json(401, {});
       refreshCalls = 0;
       revoked = false;
       pendingForecastId = undefined;
       return json(200, tokens(1));
     }
-    case '/api/auth/me': return json(200, identity);
+    case '/api/auth/me': return json(200, request.headers.authorization === 'Bearer admin-access' ? admin : identity);
+    case '/api/auth/me/profile': {
+      if (request.headers.authorization !== 'Bearer admin-access') return json(403, {});
+      admin.displayName = (await payload()).displayName;
+      return json(200, admin);
+    }
+    case '/api/auth/me/password': {
+      if (request.headers.authorization !== 'Bearer admin-access') return json(403, {});
+      const body = await payload();
+      if (body.currentPassword !== adminPassword) return json(403, {code:'current_password_invalid'});
+      adminPassword = body.newPassword;
+      return response.writeHead(204).end();
+    }
     case '/api/auth/refresh': {
       const { refreshToken } = await payload();
       refreshCalls += 1;
@@ -48,6 +63,7 @@ createServer(async (request, response) => {
       return response.writeHead(204).end();
     }
     case '/api/parcels': {
+      if (request.headers.authorization === 'Bearer admin-access') return json(200, { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
       if (request.headers.authorization === 'Bearer access-1') return json(401, {});
       if (request.headers.authorization !== 'Bearer access-2') return json(403, {});
       return json(200, { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });

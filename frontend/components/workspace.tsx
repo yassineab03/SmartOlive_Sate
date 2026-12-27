@@ -2,12 +2,14 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import type { History, Parcel, ParcelPage, Role, Viewer } from '../lib/contracts';
+import type { History, Parcel, Viewer } from '../lib/contracts';
 import { post, request, RequestError } from '../lib/client';
 import ForecastPanel from './forecast-panel';
 import { monthlySeries } from '../lib/ndvi';
+import Dashboard, { type View } from './dashboard';
+import AppShell from './app-shell';
+import AdminAccount from './admin-account';
 
 const ParcelMap = dynamic(() => import('./parcel-map'), {
   ssr: false, loading: () => <p className="status">Chargement de la carte…</p>,
@@ -15,7 +17,6 @@ const ParcelMap = dynamic(() => import('./parcel-map'), {
 const NdviChart = dynamic(() => import('./ndvi-chart'), {
   ssr: false, loading: () => <p className="status">Chargement de la courbe…</p>,
 });
-const roleLabels: Record<Role, string> = { ADMIN: 'Administrateur', AGRONOMIST: 'Agronome', FARMER: 'Exploitant' };
 const quantity = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Une erreur est survenue.';
 const area = (value: number | null) => value === null ? 'Non renseignée' : `${quantity.format(value)} ha`;
@@ -94,50 +95,17 @@ function Login({ demo, onLogin, notice }: { demo: boolean; onLogin: (viewer: Vie
   </main>;
 }
 
-function Dashboard({ onExpire }: { onExpire: () => void }) {
-  const [page, setPage] = useState(0);
-  const router = useRouter();
-  const openParcel = useCallback((id: string) => router.push(`/parcelles/${id}`), [router]);
-  const listing = useResource<ParcelPage>(`parcels?page=${page}&size=20`, onExpire);
-  const parcels = listing.data?.items;
-  return <>
-    <div className="page-title"><h1>Mes parcelles</h1>
-      <p>Explorez vos parcelles et consultez leur historique de végétation.</p></div>
-    {listing.error ? <Status error={listing.error} retry={listing.retry} /> : !parcels ? <Status>Chargement des parcelles…</Status>
-      : !parcels.length ? <Status>Aucune parcelle accessible pour ce compte.</Status>
-      : <div className="dashboard-grid">
-        <section className="surface parcel-list" aria-labelledby="parcel-list-title">
-          <div className="section-heading"><h2 id="parcel-list-title">Liste des parcelles</h2>
-            <span className="count">{listing.data?.totalElements}</span></div>
-          <ul>{parcels.map((parcel) => <li key={parcel.id}>
-            <Link className="parcel-link" href={`/parcelles/${parcel.id}`}>
-              <span className="parcel-icon" aria-hidden="true">⌑</span>
-              <span><strong>{parcel.name}</strong><small>{[parcel.region, area(parcel.areaHa)].filter(Boolean).join(' · ')}</small></span>
-              <span aria-hidden="true" className="arrow">›</span>
-            </Link>
-          </li>)}</ul>
-          {(listing.data?.totalPages ?? 0) > 1 && <nav className="pagination" aria-label="Pages de parcelles">
-            <button className="button secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Précédent</button>
-            <span>{page + 1} / {listing.data?.totalPages}</span>
-            <button className="button secondary" disabled={page + 1 >= listing.data!.totalPages}
-              onClick={() => setPage(page + 1)}>Suivant</button>
-          </nav>}
-        </section>
-        <section className="surface map-panel" aria-label="Carte des parcelles">
-          <div className="section-heading"><h2>Carte des parcelles</h2><span className="map-legend">Limites des parcelles</span></div>
-          <ParcelMap parcels={parcels} onPick={openParcel} />
-        </section>
-      </div>}
-  </>;
-}
-
 function Observations({ parcelId, year, onExpire }: { parcelId: string; year: number; onExpire: () => void }) {
   const history = useResource<History>(`parcels/${parcelId}/observations?year=${year}`, onExpire);
   if (history.error) return <Status error={history.error} retry={history.retry} />;
   if (!history.data) return <Status>Chargement des observations…</Status>;
   const points = monthlySeries(history.data);
   if (points.every((point) => point.ndvi === null)) return <Status>Aucune observation NDVI disponible pour {year}.</Status>;
+  const latest = points.filter(point => point.ndvi !== null).at(-1)!;
+  const previous = points.find(point => point.month === `${year}-${String(Number(latest.month.slice(5)) - 1).padStart(2, '0')}`);
+  const delta = previous?.ndvi != null ? latest.ndvi! - previous.ndvi : null;
   return <>
+    <div className="observation-summary"><div><small>Dernier NDVI de {year}</small><strong>{quantity.format(latest.ndvi!)}</strong><small>{latest.month}</small></div><div><small>Variation sur le mois précédent</small><strong>{delta === null ? '—' : `${delta > 0 ? '+' : ''}${quantity.format(delta)}`}</strong><small>{delta === null ? 'Comparaison indisponible' : 'Écart de NDVI observé'}</small></div><div><small>Mois avec mesure</small><strong>{points.filter(point => point.ndvi !== null).length} / 12</strong><small>Sans interpolation</small></div></div>
     <NdviChart history={history.data} />
     <details className="observations"><summary>Voir les observations mensuelles</summary>
       <table><thead><tr><th scope="col">Mois</th><th scope="col">NDVI</th></tr></thead>
@@ -156,6 +124,7 @@ function ParcelDetail({ parcel, onExpire, viewerId, demo }: { parcel: Parcel; on
     <Link href="/" className="back">← Toutes les parcelles</Link>
     <div className="page-title"><h1>{parcel.name}</h1>
       <p>{parcel.region ?? 'Région non renseignée'}</p></div>
+    <div className="detail-summary"><div><small>Superficie</small><strong>{area(parcel.areaHa)}</strong></div><div><small>Culture</small><strong>{parcel.crop ?? 'Non renseignée'}</strong></div><div><small>Années disponibles</small><strong>{years.length ? `${years.at(-1)} – ${years[0]}` : 'Sans historique'}</strong></div><div><small>Horizon de prévision</small><strong>Le mois suivant</strong></div></div>
     <div className="detail-grid">
       <section className="surface chart-panel" aria-labelledby="ndvi-title">
         <div className="section-heading">
@@ -191,6 +160,10 @@ export function Workspace({ demo, parcelId }: { demo: boolean; parcelId?: string
   const [viewer, setViewer] = useState<Viewer | null>();
   const [notice, setNotice] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const [view, setView] = useState<View>(() => {
+    const requested = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('view');
+    return requested === 'analyses' || requested === 'calendar' || requested === 'admin' ? requested : 'parcels';
+  });
   const expire = useCallback(() => {
     setNotice('Votre session a expiré. Connectez-vous de nouveau.');
     setViewer(null);
@@ -223,21 +196,15 @@ export function Workspace({ demo, parcelId }: { demo: boolean; parcelId?: string
 
   if (viewer === undefined) return <main className="shell"><Status>Vérification de la session…</Status></main>;
   if (!viewer) return <Login demo={demo} notice={notice} onLogin={(session) => { setNotice(''); setViewer(session); }} />;
-  return <>
-    <header className="topbar"><div className="shell header-inner">
-      <Brand />
-      <div className="account">
-        <div className="account-copy"><strong>{viewer.identity.displayName}</strong>
-          <small>{viewer.identity.roles.map((role) => roleLabels[role]).join(' · ')}</small></div>
-        <button className="button secondary" onClick={signOut} disabled={signingOut}>
-          {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
-        </button>
-      </div>
-    </div></header>
-    <main className="shell content">
-      {viewer.demo && <p className="demo-tag">Démonstration · Données simulées</p>}
-      {notice && <Status error={notice} />}
-      {parcelId ? <ParcelScreen id={parcelId} onExpire={expire} viewerId={viewer.identity.id} demo={viewer.demo} /> : <Dashboard onExpire={expire} />}
-    </main>
-  </>;
+  return <AppShell viewer={viewer} view={view} parcelId={parcelId} onView={setView} onSignOut={signOut} signingOut={signingOut}>
+    {viewer.demo && <p className="demo-tag">Démonstration · Données simulées</p>}
+    {notice && <Status error={notice} />}
+    {parcelId ? <ParcelScreen id={parcelId} onExpire={expire} viewerId={viewer.identity.id} demo={viewer.demo} />
+      : view === 'admin' ? viewer.identity.roles.includes('ADMIN')
+        ? <AdminAccount viewer={viewer} onUpdate={setViewer} onExpire={expire} onPasswordChanged={() => {
+          setNotice('Votre mot de passe a été modifié. Connectez-vous avec le nouveau mot de passe.'); setViewer(null);
+        }} />
+        : <Status error="Cet espace est réservé aux administrateurs." />
+      : <Dashboard onExpire={expire} view={view} />}
+  </AppShell>;
 }

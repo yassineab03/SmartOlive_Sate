@@ -21,6 +21,7 @@ __pycache__/
 node_modules/
 .next/
 out/
+/output/
 target/
 dist/
 coverage/

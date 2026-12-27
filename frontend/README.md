@@ -108,3 +108,41 @@ reprise après réponse perdue, expiration et affichage mobile. Les tests BFF
 couvrent aussi le renouvellement d'un POST avec le même requestId, la validation,
 l'origine et les erreurs amont sans exposer leur message interne.
 Voir [la recette d'intégration](../docs/VALIDATION_PREVISIONS.md).
+
+## Tableau de bord agricole
+
+La navigation donne accès aux parcelles, à leurs variations NDVI et à un calendrier
+récapitulatif des observations acceptées. La recherche et le filtre de région
+portent sur la page de 20 parcelles chargée. Le total des parcelles correspond au
+total accessible au compte ; la surface, les variations et les indicateurs NDVI
+sont explicitement limités à cette page. Le NDVI moyen ne mélange pas les mois :
+il agrège seulement les observations du dernier mois disponible sur cette page.
+Les historiques de la dernière année de chaque parcelle sont chargés par groupes
+de quatre. Une indisponibilité partielle est signalée ; aucun NDVI n’est imputé.
+
+Le bouton de localisation sélectionne le véritable contour sur la carte ; le nom
+de la parcelle ou son contour ouvre sa fiche. L’export CSV reprend les parcelles
+de la page, leurs surfaces et leurs dernières observations acceptées. Les valeurs
+susceptibles d’être interprétées comme des formules de tableur sont neutralisées.
+
+Le calendrier montre la dernière année disponible par parcelle. Les mois absents
+restent sans mesure. Il n’y a ni météo intégrée ni calendrier de futurs passages
+satellite : ces informations ne sont pas fournies par les API actuelles. Le centre
+d’aide explique le parcours ; les variations observées ne sont pas des diagnostics
+agronomiques ni des alertes de stress hydrique. Les prévisions conservent le circuit
+serveur existant et leur historique persistant en mode gateway.
+
+## Espace administrateur
+
+Le lien **Espace administrateur** permet à un compte ADMIN de modifier son nom
+visible et son mot de passe. L’e-mail de connexion reste inchangé. Le changement
+est enregistré par auth-service via les POST BFF `account/profile` et
+`account/password`, puis la gateway et `/api/auth/me/profile|password`.
+Le serveur détermine le compte à partir de la session et du JWT, jamais d’un ID
+fourni par le navigateur. Le mot de passe actuel est exigé ; le nouveau doit
+contenir 12 à 128 caractères et être différent du précédent. Il reste haché en
+base. Le changement révoque toutes les familles de refresh du compte et ferme
+ses sessions sur l’instance Next.js ; les JWT déjà émis expirent naturellement
+selon leur durée existante (15 minutes maximum). Une reconnexion est demandée.
+Le mode démonstration n’enregistre aucune modification de compte. Le fichier
+`.env` de bootstrap n’est pas modifié : il sert à créer le compte initial.
