@@ -27,7 +27,7 @@ class MonitoringSecurityConfiguration {
         var user = User.withUsername("prometheus").password(PasswordEncoderFactories.createDelegatingPasswordEncoder().encode(password)).roles("METRICS").build();
         var provider = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(user));
         return http.securityMatcher("/actuator/prometheus")
-                .csrf(c -> c.disable()).requestCache(c -> c.disable())
+                .requestCache(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationManager(new ProviderManager(provider))
                 .authorizeHttpRequests(a -> a.requestMatchers(HttpMethod.GET, "/actuator/prometheus").hasRole("METRICS")

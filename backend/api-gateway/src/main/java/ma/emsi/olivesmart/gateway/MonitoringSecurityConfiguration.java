@@ -26,7 +26,6 @@ class MonitoringSecurityConfiguration {
         var user = User.withUsername("prometheus").password(PasswordEncoderFactories.createDelegatingPasswordEncoder().encode(password)).roles("METRICS").build();
         var manager = new UserDetailsRepositoryReactiveAuthenticationManager(new MapReactiveUserDetailsService(user));
         return http.securityMatcher(ServerWebExchangeMatchers.pathMatchers("/actuator/prometheus"))
-                .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .requestCache(ServerHttpSecurity.RequestCacheSpec::disable)
                 .authenticationManager(manager)
                 .authorizeExchange(a -> a.pathMatchers(HttpMethod.GET, "/actuator/prometheus").hasRole("METRICS")
