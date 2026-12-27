@@ -18,6 +18,7 @@ jobs:
           command -v flock
           python scripts/test_ci_slots.py
           python scripts/test_pipeline_guards.py
+          python scripts/test_monitoring_deployment.py
           python scripts/test_buildx_setup.py
   orchard-checks:
     runs-on: ubuntu-latest

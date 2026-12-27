@@ -113,10 +113,19 @@ Les six images doivent déjà exister avec le tag du commit ; aucun build ni pul
 n’est autorisé pendant le `compose up`. Le projet Compose et le préfixe des
 images sont fixés à `olivesmart`.
 
-`deploy/up.sh` valide Compose, contrôle les images et attend les healthchecks
+La supervision fait partie des prochains déploiements de ce Jenkinsfile :
+voir [le raccordement Prometheus/Grafana](../monitoring/JENKINS.md).
+Le credential `olivesmart-monitoring-env` complète `olivesmart-env` sans le modifier.
+Une préparation après les six gates valide les configurations, puis les images
+applicatives sont construites. Les mises à jour conservent les volumes existants.
+
+`deploy/up.sh` valide Compose avec l’overlay de métriques, contrôle les images et attend les healthchecks
 des sept services. Il conserve les volumes PostgreSQL et clés existants,
 utilise les volumes GRU/scripts préparés et ne lance jamais `down`, `prune`,
 de suppression de volumes ou de suppression des conteneurs orphelins.
+Le stage suivant met à jour Prometheus et Grafana dans leur projet dédié puis
+contrôle la collecte des cinq services, la source et le tableau de bord Grafana.
+Il est ignoré lorsque `DEPLOY_TO_DEV=false`, comme le déploiement applicatif.
 
 L’échec d’un healthcheck fait échouer le job. Une mise à jour Compose n’est pas
 atomique : certains services peuvent déjà avoir été remplacés avant l’échec.

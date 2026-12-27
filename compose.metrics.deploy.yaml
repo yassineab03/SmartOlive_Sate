@@ -1,0 +1,22 @@
+# Jenkins deployment overlay: no host/workspace env_file mount.
+services:
+  api-gateway:
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,monitoring
+      OLIVESMART_METRICS_PASSWORD: ${OLIVESMART_METRICS_PASSWORD:?Bind the monitoring credential}
+  auth-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: local,monitoring
+      OLIVESMART_METRICS_PASSWORD: ${OLIVESMART_METRICS_PASSWORD:?Bind the monitoring credential}
+  orchard-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: monitoring
+      OLIVESMART_METRICS_PASSWORD: ${OLIVESMART_METRICS_PASSWORD:?Bind the monitoring credential}
+  analysis-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: monitoring
+      OLIVESMART_METRICS_PASSWORD: ${OLIVESMART_METRICS_PASSWORD:?Bind the monitoring credential}
+  inference-service:
+    environment:
+      METRICS_ENABLED: 'true'
+      OLIVESMART_METRICS_PASSWORD: ${OLIVESMART_METRICS_PASSWORD:?Bind the monitoring credential}

@@ -23,7 +23,8 @@ class PipelineGuards(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         for relative in ('infra/sonar/scan.sh', 'deploy/assert-gates.sh',
-                         'deploy/up.sh', 'deploy/validate.sh', 'infra/jenkins/build-images.sh'):
+                         'deploy/up.sh', 'deploy/validate.sh', 'deploy/monitoring/up.sh',
+                         'infra/jenkins/build-images.sh'):
             destination = self.root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text((ROOT / relative).read_text(), encoding='utf-8')
@@ -42,14 +43,20 @@ class PipelineGuards(unittest.TestCase):
                           'import json,os,sys\n'
                           'with open(os.environ["FAKE_DOCKER_LOG"],"a") as f: '
                           'f.write(json.dumps(sys.argv[1:])+"\\n")\n'
-                          'if os.getenv("FAKE_IMAGE_MISSING") and sys.argv[1:3]==["image","inspect"]: sys.exit(1)\n')
+                          'if os.getenv("FAKE_IMAGE_MISSING") and sys.argv[1:3]==["image","inspect"]: sys.exit(1)\n'
+                          'if os.getenv("FAKE_MONITORING_FAILED") and sys.argv[1:2]==["run"]: sys.exit(1)\n')
         docker.chmod(0o755)
         self.log = self.root / 'docker-calls.jsonl'
         self.environment = dict(os.environ, PATH=str(binaries) + os.pathsep + os.environ['PATH'],
                                 OLIVESMART_IMAGE_TAG=REVISION, SONAR_TOKEN='synthetic-test-only',
                                 OLIVESMART_DOCKER_CLI=str(docker),
-                                FAKE_DOCKER_LOG=str(self.log), ENV_FILE=str(self.root / 'private.env'))
+                                FAKE_DOCKER_LOG=str(self.log), ENV_FILE=str(self.root / 'private.env'),
+                                MONITORING_ENV_FILE=str(self.root / 'private.env'))
         (self.root / 'private.env').write_text('# Synthetic test: no secrets\n')
+        monitoring = self.root / '.runtime/monitoring-deploy'
+        monitoring.mkdir(parents=True)
+        (monitoring / 'config.env').write_text('OLIVESMART_MONITORING_CONFIG_VOLUME=olivesmart_monitoring_config_' + 'a' * 16 + '\n')
+        (self.root / 'deploy/monitoring/verify.py').write_text('# synthetic helper; not executed by fake Docker\n')
 
     def run_script(self, script, *args, **environment):
         return subprocess.run(['sh', script, *args], cwd=self.root,
@@ -116,9 +123,37 @@ class PipelineGuards(unittest.TestCase):
         self.assertEqual(len(up), 1)
         self.assertIn('--wait', up[0])
         self.assertIn('--no-build', up[0])
+        self.assertIn('compose.metrics.deploy.yaml', up[0])
+        self.assertEqual(up[0].count('--env-file'), 2)
         self.assertEqual(up[0][up[0].index('--project-name') + 1], 'olivesmart')
         self.assertEqual(up[0][up[0].index('--pull') + 1], 'never')
         self.assertFalse(any(arg in ('down', 'prune', '--remove-orphans', '--volumes') for call in calls for arg in call))
+
+    def test_missing_monitoring_credential_blocks_application_change(self):
+        self.receipts()
+        result = self.run_script('deploy/up.sh', MONITORING_ENV_FILE=str(self.root / 'missing.env'))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.docker_calls(), [])
+
+    def test_monitoring_requires_all_current_dev_gates(self):
+        self.assertNotEqual(self.run_script('deploy/monitoring/up.sh').returncode, 0)
+        self.assertEqual(self.docker_calls(), [])
+
+    def test_monitoring_preserves_fixed_project_and_waits(self):
+        self.receipts()
+        result = self.run_script('deploy/monitoring/up.sh')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        up = next(call for call in self.docker_calls() if 'up' in call)
+        self.assertEqual(up[up.index('--project-name') + 1], 'olivesmart-monitoring')
+        self.assertIn('compose.monitoring.deploy.yaml', up)
+        self.assertIn('--no-build', up)
+        self.assertIn('--wait', up)
+        self.assertEqual(up[up.index('--pull') + 1], 'never')
+
+    def test_monitoring_verification_failure_fails_stage(self):
+        self.receipts()
+        result = self.run_script('deploy/monitoring/up.sh', FAKE_MONITORING_FAILED='1')
+        self.assertNotEqual(result.returncode, 0)
 
 
 if __name__ == '__main__':

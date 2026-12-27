@@ -1,0 +1,32 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 5s
+
+scrape_configs:
+  - job_name: olivesmart-java
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: prometheus
+      password_file: /run/secrets/metrics_password
+    static_configs:
+      - targets: ['api-gateway:8080']
+        labels: {service: api-gateway}
+      - targets: ['auth-service:8080']
+        labels: {service: auth-service}
+      - targets: ['orchard-service:8080']
+        labels: {service: orchard-service}
+      - targets: ['analysis-service:8080']
+        labels: {service: analysis-service}
+  - job_name: olivesmart-inference
+    metrics_path: /metrics
+    basic_auth:
+      username: prometheus
+      password_file: /run/secrets/metrics_password
+    static_configs:
+      - targets: ['inference-service:8000']
+        labels: {service: inference-service}
+  - job_name: olivesmart-prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+        labels: {service: prometheus}

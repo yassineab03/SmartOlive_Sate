@@ -113,6 +113,15 @@ pipeline {
                 sh 'sh deploy/assert-gates.sh'
             }
         }
+        stage('Préparer la supervision OliveSmart') {
+            when { expression { params.DEPLOY_TO_DEV } }
+            steps {
+                sh 'sh deploy/assert-gates.sh'
+                withCredentials([file(credentialsId: 'olivesmart-monitoring-env', variable: 'MONITORING_ENV_FILE')]) {
+                    sh 'sh deploy/monitoring/prepare.sh'
+                }
+            }
+        }
         stage('Construire les six images validées') {
             when { expression { params.DEPLOY_TO_DEV } }
             steps { sh 'sh infra/jenkins/build-images.sh' }
@@ -123,8 +132,17 @@ pipeline {
                 script {
                     if (currentBuild.currentResult != 'SUCCESS') { error('Deployment blocked: build is not successful.') }
                 }
-                withCredentials([file(credentialsId: 'olivesmart-env', variable: 'ENV_FILE')]) {
+                withCredentials([file(credentialsId: 'olivesmart-env', variable: 'ENV_FILE'),
+                                 file(credentialsId: 'olivesmart-monitoring-env', variable: 'MONITORING_ENV_FILE')]) {
                     sh 'sh deploy/up.sh'
+                }
+            }
+        }
+        stage('Déployer et vérifier Prometheus et Grafana') {
+            when { expression { params.DEPLOY_TO_DEV } }
+            steps {
+                withCredentials([file(credentialsId: 'olivesmart-monitoring-env', variable: 'MONITORING_ENV_FILE')]) {
+                    sh 'sh deploy/monitoring/up.sh'
                 }
             }
         }
