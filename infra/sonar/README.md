@@ -70,9 +70,10 @@ l’environnement ; la valeur n’apparaît pas dans les arguments du scanner.
 Le lanceur transmet uniquement le nom de la variable au conteneur.
 
 Les six projets et les six dossiers `.scannerwork/<module>` sont indépendants.
-Ils peuvent donc être répartis dans des branches parallèles sans partager le
-même rapport scanner. Limiter l’exécution à **deux analyses simultanées** sur
-la machine actuelle. Le futur Jenkinsfile devra imposer cette limite.
+Ils sont répartis dans six branches par composant sans partager le même rapport
+scanner. `with-ci-slot.sh` limite l’ensemble des commandes de tests et d’analyse
+à **deux exécutions simultanées** dans le workspace OliveSmart. Chaque branche
+exécute les tests de son composant puis son scanner SonarQube.
 
 Le scanner attend le résultat de son propre Quality Gate (`qualitygate.wait`),
 avec un délai maximal de 600 secondes. Un gate refusé ou un délai dépassé

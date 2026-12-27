@@ -1,13 +1,13 @@
 def javaChecks(String module) {
     withEnv(["OLIVESMART_MODULE=${module}"]) {
-        sh 'sh infra/jenkins/check-java.sh "$OLIVESMART_MODULE"'
+        sh 'sh infra/jenkins/with-ci-slot.sh sh infra/jenkins/check-java.sh "$OLIVESMART_MODULE"'
     }
 }
 
 def sonarChecks(String module) {
     withEnv(["OLIVESMART_MODULE=${module}"]) {
         withCredentials([string(credentialsId: "olivesmart-sonar-${module}", variable: 'SONAR_TOKEN')]) {
-            sh 'sh infra/sonar/scan.sh "$OLIVESMART_MODULE"'
+            sh 'sh infra/jenkins/with-ci-slot.sh sh infra/sonar/scan.sh "$OLIVESMART_MODULE"'
         }
     }
 }
@@ -39,7 +39,7 @@ pipeline {
         OLIVESMART_CI_MEMORY = '2g'
     }
     stages {
-        stage('Checkout dev et prérequis') {
+        stage('Checkout dev') {
             steps {
                 script {
                     if (!isUnix()) { error('OliveSmart requires the existing Linux Jenkins node.') }
@@ -52,55 +52,53 @@ pipeline {
                     }
                     env.OLIVESMART_IMAGE_TAG = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
                 }
-                sh 'sh infra/jenkins/preflight.sh'
             }
         }
-        stage('Tests parallèles — Web et IA') {
+        stage('Vérification des outils') {
+            steps { sh 'sh infra/jenkins/preflight.sh' }
+        }
+        stage('Build, tests et SonarQube par composant') {
             parallel {
-                stage('Next.js — lint, build et Playwright') {
-                    steps { sh 'sh infra/jenkins/check-frontend.sh' }
-                }
-                stage('FastAPI — tests et couverture') {
-                    steps {
-                        sh '''
-                            sh infra/jenkins/run-tool.sh python python scripts/check_structure.py
-                            sh infra/jenkins/run-tool.sh python python scripts/test_pipeline_guards.py
-                            sh infra/jenkins/run-tool.sh python python -m pytest ai/inference-service/tests \
-                              -q -p no:cacheprovider --junitxml=reports/inference-tests.xml \
-                              --cov=ai/inference-service/app --cov-report=xml:reports/inference-coverage.xml
-                        '''
+                stage('Frontend — Next.js') {
+                    stages {
+                        stage('Build et tests Frontend') {
+                            steps { sh 'sh infra/jenkins/with-ci-slot.sh sh infra/jenkins/check-frontend.sh' }
+                        }
+                        stage('SonarQube Frontend') { steps { sonarChecks('frontend') } }
                     }
                 }
-            }
-        }
-        stage('Tests parallèles — Gateway et Auth') {
-            parallel {
-                stage('Tests Gateway') { steps { javaChecks('api-gateway') } }
-                stage('Tests Auth') { steps { javaChecks('auth-service') } }
-            }
-        }
-        stage('Tests parallèles — Parcelles et Analyses') {
-            parallel {
-                stage('Tests Parcelles') { steps { javaChecks('orchard-service') } }
-                stage('Tests Analyses') { steps { javaChecks('analysis-service') } }
-            }
-        }
-        stage('SonarQube parallèle — Web et IA') {
-            parallel {
-                stage('Quality Gate Web') { steps { sonarChecks('frontend') } }
-                stage('Quality Gate IA') { steps { sonarChecks('inference-service') } }
-            }
-        }
-        stage('SonarQube parallèle — Gateway et Auth') {
-            parallel {
-                stage('Quality Gate Gateway') { steps { sonarChecks('api-gateway') } }
-                stage('Quality Gate Auth') { steps { sonarChecks('auth-service') } }
-            }
-        }
-        stage('SonarQube parallèle — Parcelles et Analyses') {
-            parallel {
-                stage('Quality Gate Parcelles') { steps { sonarChecks('orchard-service') } }
-                stage('Quality Gate Analyses') { steps { sonarChecks('analysis-service') } }
+                stage('inference-service — FastAPI') {
+                    stages {
+                        stage('Tests et couverture Inférence') {
+                            steps { sh 'sh infra/jenkins/with-ci-slot.sh sh infra/jenkins/check-inference.sh' }
+                        }
+                        stage('SonarQube Inférence') { steps { sonarChecks('inference-service') } }
+                    }
+                }
+                stage('api-gateway') {
+                    stages {
+                        stage('Build et tests Gateway') { steps { javaChecks('api-gateway') } }
+                        stage('SonarQube Gateway') { steps { sonarChecks('api-gateway') } }
+                    }
+                }
+                stage('auth-service') {
+                    stages {
+                        stage('Build et tests Auth') { steps { javaChecks('auth-service') } }
+                        stage('SonarQube Auth') { steps { sonarChecks('auth-service') } }
+                    }
+                }
+                stage('orchard-service') {
+                    stages {
+                        stage('Build et tests Parcelles') { steps { javaChecks('orchard-service') } }
+                        stage('SonarQube Parcelles') { steps { sonarChecks('orchard-service') } }
+                    }
+                }
+                stage('analysis-service') {
+                    stages {
+                        stage('Build et tests Analyses') { steps { javaChecks('analysis-service') } }
+                        stage('SonarQube Analyses') { steps { sonarChecks('analysis-service') } }
+                    }
+                }
             }
         }
         stage('Vérifier les six Quality Gates du commit') {

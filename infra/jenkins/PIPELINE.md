@@ -1,9 +1,9 @@
 # Pipeline Jenkins OliveSmart sur dev
 
 Le job dédié est [olivesmart-dev](http://127.0.0.1:9090/job/olivesmart-dev/).
-Il est créé, configuré et **désactivé** en attendant la fusion des nouveaux
-fichiers dans `dev`. Aucun build de ce job n’a été lancé pendant cette préparation.
-Les trois jobs préexistants sont conservés sans modification de leur configuration.
+Il est actif sur `dev`. Sa première exécution, sur le commit `c437d6f`, a réussi
+avec les six Quality Gates et sans déploiement. Les trois jobs préexistants sont
+conservés sans modification de leur configuration.
 
 ## Configuration du job
 
@@ -29,26 +29,57 @@ de ses réglages existants ; le pipeline ne change ni cette URL ni Ngrok.
 
 ## Enchaînement
 
-1. Checkout SCM puis vérification du dépôt, de `origin/dev`, du commit et des outils.
-2. Tests Web et Python en parallèle : lint, typage, build Next.js, Playwright
-   bureau/mobile/passerelle simulée, pytest et couverture Python. Contrôle des deux
-   notebooks sans entraînement et tests des garde-fous de déploiement.
-3. Tests Java par groupes de deux : Gateway/Auth, puis Orchard/Analysis.
-   Maven produit les rapports JUnit, la couverture JaCoCo et les dépendances
-   nécessaires au scanner Java. Chaque service utilise son propre cache Maven
-   dans le workspace OliveSmart.
-4. Analyses SonarQube par groupes de deux : Web/IA, Gateway/Auth, Orchard/Analysis.
-   Chaque analyse reçoit uniquement son token de projet et attend le résultat
-   de son Quality Gate, jusqu’à 600 secondes.
-5. Vérification des six résultats réussis pour le commit exact du checkout.
-6. Si `DEPLOY_TO_DEV=true`, construction séquentielle des six images, taguées
+1. Checkout SCM de `dev`, puis étape distincte de vérification du dépôt, de
+   `origin/dev`, du commit et des outils.
+2. Une branche graphique pour chacun des six composants. Chaque branche contient
+   deux étapes successives : son build/tests, puis son analyse SonarQube et son
+   Quality Gate. Les composants sont Frontend, Inférence, Gateway, Auth,
+   Parcelles et Analyses.
+3. Le Frontend exécute lint, typage, build Next.js et Playwright. L’Inférence
+   exécute pytest avec couverture, les contrôles des notebooks sans entraînement,
+   les garde-fous et les tests de concurrence. Les quatre services Java exécutent
+   Maven avec JUnit, JaCoCo et copie des dépendances pour SonarQube.
+4. Après jonction des six branches, vérification des six Quality Gates réussis
+   pour le commit exact du checkout. Chaque scanner reçoit uniquement son token
+   de projet et attend le résultat du gate, jusqu’à 600 secondes.
+5. Si `DEPLOY_TO_DEV=true`, construction séquentielle des six images, taguées
    avec ce commit, puis mise à jour du seul projet Compose `olivesmart`.
 
-Les groupes parallèles partagent le checkout sur le même nœud Linux et écrivent
-dans des dossiers distincts. Au maximum deux commandes de composants sont
-exécutées simultanément. Les images sont construites séquentiellement pour
-limiter la charge de la machine actuelle. Le job ne lance pas deux builds en
-même temps et la reprise à partir d’un stage est désactivée.
+Les six branches partagent le checkout sur le même nœud Linux et écrivent dans
+des dossiers distincts. `with-ci-slot.sh` utilise deux verrous `flock` dans
+`.runtime/ci-slots` du seul workspace OliveSmart : au maximum deux commandes
+de composants s’exécutent simultanément, les autres attendent. Chaque étape
+relâche son créneau à sa fin, y compris en échec. Aucun plugin, exécuteur ou
+paramètre global Jenkins n’est ajouté ou modifié pour cette limite.
+Les images restent construites séquentiellement. Le job ne lance pas deux builds
+en même temps et la reprise à partir d’un stage est désactivée.
+
+## Vue graphique par composant
+
+Le plugin **Pipeline Graph View** est déjà installé. Ouvrir un build, puis
+**Pipeline Overview / Stages**, par exemple
+[graphe du build #1](http://127.0.0.1:9090/job/olivesmart-dev/1/stages/).
+Le graphe d’un build reflète le Jenkinsfile exécuté par ce build : la nouvelle
+présentation apparaîtra dans un nouveau build après fusion de cette révision
+dans `dev`. Les anciens builds conservent leur représentation initiale.
+
+```mermaid
+flowchart LR
+    C[Checkout dev] --> O[Vérification des outils]
+    O --> FT[Build et tests Frontend]
+    O --> IT[Tests Inférence]
+    O --> GT[Build et tests Gateway]
+    O --> AT[Build et tests Auth]
+    O --> PT[Build et tests Parcelles]
+    O --> NT[Build et tests Analyses]
+    FT --> FS[SonarQube Frontend] --> Q[Six Quality Gates du commit]
+    IT --> IS[SonarQube Inférence] --> Q
+    GT --> GS[SonarQube Gateway] --> Q
+    AT --> AS[SonarQube Auth] --> Q
+    PT --> PS[SonarQube Parcelles] --> Q
+    NT --> NS[SonarQube Analyses] --> Q
+    Q --> B[Images Docker si demandées] --> D[Déploiement si demandé]
+```
 
 `DEPLOY_TO_DEV` vaut **false par défaut** : le premier passage valide les tests
 et SonarQube. Après lecture du Jenkinsfile par Jenkins, le paramètre est disponible
@@ -108,13 +139,14 @@ restent inchangés : un gate rouge devra être corrigé dans le code/tests.
 
 - Faire relire puis fusionner la branche de travail vers **dev uniquement**.
 - Vérifier que `Jenkinsfile` et ses scripts sont présents sur `dev`.
-- Activer seulement `olivesmart-dev` et lancer une première validation sans déploiement.
+- Lancer un nouveau build de `olivesmart-dev` sans déploiement pour voir les six branches.
 - Corriger les éventuels résultats SonarQube réels avant un build avec déploiement.
 - Configurer les déclenchements GitHub/Ngrok à l’étape dédiée, sans changer les autres jobs.
 
-La validation déclarative d’un Jenkinsfile ne prouve pas qu’une analyse SonarQube
-ou un déploiement réel a déjà réussi. Les contrôles de préparation s’exécutent
-dans un workspace temporaire distinct et ne lancent pas ce job.
+La validation déclarative de cette nouvelle présentation ne remplace pas son
+exécution. Les contrôles ciblés s’exécutent dans un workspace temporaire distinct
+et ne lancent pas ce job. Le build #1 a validé la présentation précédente avec
+six Quality Gates ; aucun déploiement applicatif n’a encore été demandé.
 
 ## Vérifications de préparation réalisées
 
@@ -128,12 +160,16 @@ dans un workspace temporaire distinct et ne lancent pas ce job.
   normales sous couverture ; les cas de timeout gardent leur délai court et
   les assertions métier restent identiques. Les délais de production sont inchangés.
 - Les scripts shell passent leur contrôle de syntaxe Linux.
+- La nouvelle présentation à six branches passe le validateur déclaratif Jenkins.
+  Cinq tests Linux vérifient la limite réelle à deux commandes, la propagation
+  des échecs et la libération des créneaux ; les sept garde-fous passent également.
 - Les trois configurations de jobs Jenkins préexistants ont été comparées
   avant/après la création de l’item OliveSmart : elles sont inchangées.
 
-Ces résultats valident les commandes de composants et les garde-fous. Le job
-complet, les analyses SonarQube réelles, la construction des images et le
-déploiement restent à exécuter après intégration des fichiers dans `dev`.
+La nouvelle disposition graphique reste à exécuter après intégration dans
+`dev`. Le build #1 a déjà validé les tests et les six analyses réelles avec
+l’ancienne disposition. La construction des images et le déploiement restent
+désactivés par défaut.
 
 Références : [syntaxe Pipeline Jenkins](https://www.jenkins.io/doc/book/pipeline/syntax/),
 [collecte des tests et builds instables](https://www.jenkins.io/doc/pipeline/tour/tests-and-artifacts/).
