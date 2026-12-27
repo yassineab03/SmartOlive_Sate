@@ -100,8 +100,9 @@ sh 'sh infra/jenkins/run-tool.sh sonar sonar-scanner --version'
 
 Le contrôleur possède actuellement deux exécuteurs et un autre agent Windows est
 réservé à Clinilink. Le futur pipeline devra sélectionner explicitement Linux et
-gérer sa concurrence ; ce lanceur ne change pas les exécuteurs et n’impose pas à lui
-seul une limite globale de deux branches. Chaque conteneur est plafonné par défaut
+gérer sa concurrence. Le `Jenkinsfile` affiche six branches par composant et utilise
+`with-ci-slot.sh` pour limiter les commandes actives à deux dans son workspace ;
+ce lanceur d’outils ne change pas les exécuteurs. Chaque conteneur est plafonné par défaut
 à deux CPU et 2 Gio ; ajustements possibles via `OLIVESMART_CI_CPUS` et
 `OLIVESMART_CI_MEMORY`. Les limites ne réservent pas cette mémoire : vérifier la
 consommation réelle avant d’augmenter le parallélisme.

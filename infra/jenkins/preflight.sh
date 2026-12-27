@@ -13,6 +13,7 @@ set +x
 [ "$(git rev-parse HEAD)" = "$OLIVESMART_IMAGE_TAG" ] || exit 2
 test -x "$OLIVESMART_DOCKER_CLI"
 test -x "$OLIVESMART_MAVEN"
+command -v flock >/dev/null 2>&1
 "$OLIVESMART_DOCKER_CLI" info --format '{{.OSType}}' | grep -qx linux
 "$OLIVESMART_MAVEN" --version
 for image in olivesmart-ci-frontend:1 olivesmart-ci-python:1 olivesmart-ci-sonar:1; do
