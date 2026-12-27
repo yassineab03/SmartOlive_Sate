@@ -2,6 +2,8 @@
 
 Le pipeline et le job `olivesmart-dev` sont décrits dans
 [`PIPELINE.md`](PIPELINE.md). Le `Jenkinsfile` se trouve à la racine du dépôt.
+La préparation de Buildx, isolée au workspace, est décrite dans
+[`BUILDX.md`](BUILDX.md).
 
 Ces environnements complètent le Jenkins existant sans modifier ses installations
 globales, plugins, credentials ou autres projets. Les outils sont disponibles dans

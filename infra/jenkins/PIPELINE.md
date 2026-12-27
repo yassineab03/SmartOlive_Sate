@@ -30,14 +30,17 @@ de ses réglages existants ; le pipeline ne change ni cette URL ni Ngrok.
 ## Enchaînement
 
 1. Checkout SCM de `dev`, puis étape distincte de vérification du dépôt, de
-   `origin/dev`, du commit et des outils.
+   `origin/dev`, du commit et des outils. Si le déploiement est demandé,
+   préparation de Buildx dans le seul workspace OliveSmart avant les tests ;
+   voir [`BUILDX.md`](BUILDX.md).
 2. Une branche graphique pour chacun des six composants. Chaque branche contient
    deux étapes successives : son build/tests, puis son analyse SonarQube et son
    Quality Gate. Les composants sont Frontend, Inférence, Gateway, Auth,
    Parcelles et Analyses.
 3. Le Frontend exécute lint, typage, build Next.js et Playwright. L’Inférence
    exécute pytest avec couverture, les contrôles des notebooks sans entraînement,
-   les garde-fous et les tests de concurrence. Les quatre services Java exécutent
+   les garde-fous, les tests de concurrence et de préparation Buildx.
+   Les quatre services Java exécutent
    Maven avec JUnit, JaCoCo et copie des dépendances pour SonarQube.
 4. Après jonction des six branches, vérification des six Quality Gates réussis
    pour le commit exact du checkout. Chaque scanner reçoit uniquement son token
