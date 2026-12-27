@@ -11,9 +11,20 @@ async function signIn(page: Page, email = 'demo@olivesmart.test') {
   await page.getByLabel('Adresse email').fill(email);
   await page.getByLabel('Mot de passe').fill('OliveDemo2026');
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
+  // The click can finish before the login response mounts the authenticated shell.
+  await expect(page.getByRole('banner')).toBeVisible();
 }
 
-test('connexion, tableau de bord, années NDVI et déconnexion', async ({ page }, info) => {
+async function openMobileMenu(page: Page, isMobile: boolean) {
+  if (!isMobile) return;
+  const toggle = page.getByRole('button', { name: 'Ouvrir le menu', exact: true });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.getByRole('button', { name: 'Fermer le menu', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeVisible();
+}
+
+test('connexion, tableau de bord, années NDVI et déconnexion', async ({ page, isMobile }, info) => {
   await page.goto('/');
   const screenshots = process.env.OLIVESMART_SCREENSHOTS === '1';
   const prefix = `docs/screenshots/${info.project.name}`;
@@ -26,12 +37,14 @@ test('connexion, tableau de bord, années NDVI et déconnexion', async ({ page }
   }
 
   await signIn(page);
-  const mobileMenu = page.getByRole('button', { name: 'Ouvrir le menu' });
-  if (await mobileMenu.isVisible()) await mobileMenu.click();
+  await openMobileMenu(page, isMobile);
   await expect(page.getByText('Soufiane Démo')).toBeVisible();
   await expect(page.getByText('Exploitant')).toBeVisible();
   const closeMenu = page.getByRole('button', { name: 'Fermer la navigation' });
-  if (await closeMenu.isVisible()) await closeMenu.click();
+  if (isMobile) {
+    await closeMenu.click();
+    await expect(page.getByRole('button', { name: 'Ouvrir le menu', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  }
   await expect(page.getByText('Démonstration · Données simulées')).toBeVisible();
   await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(3);
   await expect(page.locator('.parcel-list').getByRole('link', { name: /Oliveraie Al Haouz/ })).toBeVisible();
@@ -55,7 +68,7 @@ test('connexion, tableau de bord, années NDVI et déconnexion', async ({ page }
   await page.getByText('Voir les observations mensuelles').click();
   await expect(page.getByRole('row', { name: 'Mai 0,68' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
-  if (await mobileMenu.isVisible()) await mobileMenu.click();
+  await openMobileMenu(page, isMobile);
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
   await page.reload();
@@ -99,7 +112,7 @@ test('parcelle sans historique, année vide et session expirée', async ({ page,
   await expect(page.getByText('Votre session a expiré. Connectez-vous de nouveau.', { exact: true })).toBeVisible();
 });
 
-test('recherche, sélection cartographique, calendrier et export des données', async ({ page }, info) => {
+test('recherche, sélection cartographique, calendrier et export des données', async ({ page, isMobile }, info) => {
   await signIn(page);
   const list = page.locator('.parcel-list');
   await expect(list.getByRole('link', { name: /Oliveraie Al Haouz/ })).toBeVisible();
@@ -114,8 +127,7 @@ test('recherche, sélection cartographique, calendrier et export des données', 
   await page.getByRole('button', { name: 'Exporter cette page' }).click();
   expect((await download).suggestedFilename()).toBe('olivesmart-parcelles-page.csv');
   async function navigate(label: string) {
-    const toggle = page.getByRole('button', { name: 'Ouvrir le menu' });
-    if (await toggle.isVisible()) await toggle.click();
+    await openMobileMenu(page, isMobile);
     await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button', { name: label, exact: true }).click();
   }
   await navigate('Calendrier satellite');
