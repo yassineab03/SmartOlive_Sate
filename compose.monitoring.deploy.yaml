@@ -1,0 +1,48 @@
+# Apply after compose.monitoring.yaml. Docker Desktop sees named volumes, not Jenkins paths.
+services:
+  prometheus:
+    secrets: !reset []
+    volumes: !override
+      - type: volume
+        source: monitoring_config
+        target: /etc/prometheus
+        read_only: true
+        volume: {subpath: prometheus}
+      - type: volume
+        source: monitoring_secrets
+        target: /run/secrets
+        read_only: true
+      - prometheus_data:/prometheus
+  grafana:
+    secrets: !reset []
+    volumes: !override
+      - grafana_data:/var/lib/grafana
+      - type: volume
+        source: monitoring_config
+        target: /etc/grafana/provisioning
+        read_only: true
+        volume: {subpath: grafana/provisioning}
+      - type: volume
+        source: monitoring_config
+        target: /var/lib/grafana/dashboards
+        read_only: true
+        volume: {subpath: grafana/dashboards}
+      - type: volume
+        source: monitoring_secrets
+        target: /run/secrets
+        read_only: true
+
+secrets: !reset {}
+volumes:
+  prometheus_data:
+    external: true
+    name: olivesmart-monitoring_prometheus_data
+  grafana_data:
+    external: true
+    name: olivesmart-monitoring_grafana_data
+  monitoring_config:
+    external: true
+    name: ${OLIVESMART_MONITORING_CONFIG_VOLUME:?Prepare the public configuration bundle}
+  monitoring_secrets:
+    external: true
+    name: ${OLIVESMART_MONITORING_SECRETS_VOLUME:?Prepare the private monitoring volume}

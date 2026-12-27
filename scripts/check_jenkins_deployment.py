@@ -31,21 +31,25 @@ def main():
         run('exec', 'jenkins', 'mkdir', '-m', '700', workspace, temporary)
         buffer = io.BytesIO()
         with tarfile.open(fileobj=buffer, mode='w') as archive:
-            for name in ['compose.yaml', 'compose.full.yaml', 'compose.deploy.yaml', 'deploy/validate.sh']:
+            for name in ['compose.yaml', 'compose.full.yaml', 'compose.deploy.yaml',
+                         'compose.metrics.deploy.yaml', 'deploy/validate.sh']:
                 archive.add(ROOT / name, arcname=name)
         run('exec', '-i', 'jenkins', 'tar', '--no-same-owner', '-xf', '-', '-C', workspace,
             data=buffer.getvalue())
-        private = (directory / 'olivesmart.env').read_bytes()
         buffer = io.BytesIO()
         with tarfile.open(fileobj=buffer, mode='w') as archive:
-            entry = tarfile.TarInfo('olivesmart.env')
-            entry.mode = 0o600
-            entry.size = len(private)
-            archive.addfile(entry, io.BytesIO(private))
+            for name, source in [('olivesmart.env', directory / 'olivesmart.env'),
+                                 ('monitoring.env', ROOT / '.runtime/monitoring-jenkins/monitoring.env')]:
+                private = source.read_bytes()
+                entry = tarfile.TarInfo(name)
+                entry.mode = 0o600
+                entry.size = len(private)
+                archive.addfile(entry, io.BytesIO(private))
         run('exec', '-i', 'jenkins', 'tar', '--no-same-owner', '-xf', '-', '-C', temporary,
             data=buffer.getvalue())
         del private
-        run('exec', '-e', 'ENV_FILE=' + temporary + '/olivesmart.env', '-w', workspace,
+        run('exec', '-e', 'ENV_FILE=' + temporary + '/olivesmart.env',
+            '-e', 'MONITORING_ENV_FILE=' + temporary + '/monitoring.env', '-w', workspace,
             'jenkins', 'sh', 'deploy/validate.sh')
         print('PASS: private Compose configuration validated from Jenkins; no service changed.', flush=True)
 

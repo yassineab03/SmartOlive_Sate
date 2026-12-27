@@ -28,12 +28,14 @@ Le projet applicatif doit sappeler `olivesmart` et son reseau `olivesmart_defaul
 doit exister avant de demarrer la supervision. Le frontend conserve son port 3000,
 Jenkins son port 9090 ; aucune de leurs configurations nest changee.
 
-Pour le deploiement Jenkins existant, les images et les volumes sont fournis par
-`compose.deploy.yaml`. Ajouter `compose.metrics.yaml` **apres** ce fichier pour
-activer les metriques. Un deploiement utilisant seulement les trois anciens
-fichiers Compose revient volontairement au mode sans supervision des services.
-Le pipeline Jenkins et son credential de deploiement ne sont pas modifies ici.
-Ne pas fusionner cette branche dans `main` pour installer la supervision.
+Pour Jenkins, le raccordement est decrit dans [le guide de deploiement](JENKINS.md).
+Le pipeline utilise `compose.metrics.deploy.yaml` pour les applications et
+`compose.monitoring.deploy.yaml` pour la supervision. Ces variantes remplacent
+les fichiers locaux par un credential dedie et des volumes Docker en lecture seule.
+Avec `DEPLOY_TO_DEV=true`, les metriques restent activees apres chaque deploiement
+et le job verifie la collecte avant de reussir. Avec `false`, il ne change aucun
+conteneur de lapplication ou de la supervision. Lintegration passe par `dev` ;
+aucune fusion dans `main` nest necessaire.
 
 ## Acces
 
