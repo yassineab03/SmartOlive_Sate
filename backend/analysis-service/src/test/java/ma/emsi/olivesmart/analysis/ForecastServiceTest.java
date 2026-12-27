@@ -33,7 +33,9 @@ class ForecastServiceTest {
         when(repository.byRequest(any(),any())).thenAnswer(i->Optional.ofNullable(stored.get(i.getArgument(0)+":"+i.getArgument(1))));
         when(repository.save(any())).thenAnswer(i->{ Result r=i.getArgument(0); stored.putIfAbsent(r.requestedBy()+":"+r.requestId(),r);return stored.get(r.requestedBy()+":"+r.requestId()); });
         String url="http://127.0.0.1:"+server.getAddress().getPort();
-        service=new ForecastService(repository,new Upstreams(json,url,url,100,150),json);
+        // Normal requests need headroom under coverage instrumentation and parallel CI.
+        // Only the dedicated timeout cases below use a deliberately short deadline.
+        service=new ForecastService(repository,new Upstreams(json,url,url,1000,5000),json);
     }
     @AfterEach void close() {server.stop(0);executor.shutdownNow();}
     void response(HttpExchange ex,int status,Object body) throws java.io.IOException {
@@ -139,6 +141,10 @@ class ForecastServiceTest {
     @ParameterizedTest @ValueSource(strings={"orchard_down","inference_down","orchard_timeout","inference_timeout"})
     void unavailableUpstreamIsNotStored(String invalid) {
         mode=invalid;
+        if(invalid.endsWith("_timeout")) {
+            String url="http://127.0.0.1:"+server.getAddress().getPort();
+            service=new ForecastService(repository,new Upstreams(json,url,url,1000,150),json);
+        }
         assertThatThrownBy(()->service.create(parcel,user,"test-token",request()))
             .isInstanceOfSatisfying(ApiFailure.class,e->assertThat(e.status).isEqualTo(503));
         assertThat(stored).isEmpty();
