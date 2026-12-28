@@ -243,6 +243,13 @@ Deux notebooks structurent la recherche :
 
 ## Pipeline CI/CD
 
+
+
+<img width="1817" height="520" alt="OliveSmart_Jenkins_Pipeline" src="https://github.com/user-attachments/assets/9310f885-e29a-4187-b1b0-27daa4c4b4a9" />
+
+
+
+
 Les workflows **GitHub Actions** vérifient les changements concernés par les pull requests. Le job Jenkins **`olivesmart-dev`** utilise le `Jenkinsfile` du dépôt et travaille sur `dev`.
 
 ```text
