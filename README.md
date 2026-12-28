@@ -17,6 +17,10 @@ Pour intégrer la vidéo sur GitHub, éditer cette section et y déposer un fich
 
 
 
+https://github.com/user-attachments/assets/ca9fa530-4737-4af0-a862-304059e5462d
+
+
+
 
 
 
@@ -54,19 +58,10 @@ Les prévisions sont intégrées dans les fiches parcelles. Une requête incompl
 
 Le backend comprend **quatre services applicatifs et une API Gateway**. Le frontend constitue un sixième composant applicatif, construit et testé séparément dans le pipeline.
 
-```mermaid
-flowchart TD
-    User[Utilisateur / navigateur] --> Web[Frontend Next.js et BFF]
-    Web --> Gateway[API Gateway]
-    Gateway --> Auth[auth-service]
-    Gateway --> Orchard[orchard-service]
-    Gateway --> Analysis[analysis-service]
-    Analysis -->|Observations et contrôle des droits| Orchard
-    Analysis -->|Six mois acceptés| Inference[inference-service / FastAPI / GRU]
-    Auth --> AuthDB[(Base auth)]
-    Orchard --> OrchardDB[(Base orchard / PostGIS)]
-    Analysis --> AnalysisDB[(Base analysis)]
-```
+
+<img width="4000" height="2695" alt="OliveSmart_Global_Architecture" src="https://github.com/user-attachments/assets/ee4a6322-74f8-462e-9116-a1b81443079d" />
+
+
 
 | Composant | Responsabilité | Stockage |
 |---|---|---|
