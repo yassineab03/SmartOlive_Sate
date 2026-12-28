@@ -8,15 +8,6 @@ Le **NDVI** (*Normalized Difference Vegetation Index*, indice de végétation pa
 
 ## 🎥 Vidéo de démonstration
 
-> **Emplacement réservé à la vidéo du projet.**
-> La démonstration présentera la connexion, la carte des parcelles, l’historique annuel du NDVI, le calcul d’une prévision et les tableaux de bord de supervision.
->
-> **Vidéo : à ajouter par l’équipe.**
-Pour intégrer la vidéo sur GitHub, éditer cette section et y déposer un fichier vidéo compatible avec GitHub, ou remplacer la dernière ligne par un lien vers son hébergement.
-
-
-
-
 https://github.com/user-attachments/assets/ca9fa530-4737-4af0-a862-304059e5462d
 
 
