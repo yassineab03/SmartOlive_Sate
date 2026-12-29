@@ -27,7 +27,7 @@ pipeline {
     }
     parameters {
         booleanParam(name: 'DEPLOY_TO_DEV', defaultValue: false,
-                     description: 'Après tous les tests et Quality Gates, construire les images et mettre à jour uniquement OliveSmart local.')
+                     description: 'After all tests and Quality Gates pass, build the images and update only the local OliveSmart deployment.')
     }
     environment {
         OLIVESMART_DOCKER_CLI = '/var/jenkins_home/tools/tp30-27.5.1/bin/docker'
@@ -54,18 +54,18 @@ pipeline {
                 }
             }
         }
-        stage('Vérification des outils') {
+        stage('Verify tools') {
             steps { sh 'sh infra/jenkins/preflight.sh' }
         }
-        stage('Préparer Buildx OliveSmart') {
+        stage('Prepare OliveSmart Buildx') {
             when { expression { params.DEPLOY_TO_DEV } }
             steps { sh 'sh infra/jenkins/prepare-buildx.sh' }
         }
-        stage('Build, tests et SonarQube par composant') {
+        stage('Build, tests and SonarQube by component') {
             parallel {
                 stage('Frontend — Next.js') {
                     stages {
-                        stage('Build et tests Frontend') {
+                        stage('Build and test Frontend') {
                             steps { sh 'sh infra/jenkins/with-ci-slot.sh sh infra/jenkins/check-frontend.sh' }
                         }
                         stage('SonarQube Frontend') { steps { sonarChecks('frontend') } }
@@ -73,39 +73,39 @@ pipeline {
                 }
                 stage('inference-service — FastAPI') {
                     stages {
-                        stage('Tests et couverture Inférence') {
+                        stage('Inference tests and coverage') {
                             steps { sh 'sh infra/jenkins/with-ci-slot.sh sh infra/jenkins/check-inference.sh' }
                         }
-                        stage('SonarQube Inférence') { steps { sonarChecks('inference-service') } }
+                        stage('SonarQube Inference') { steps { sonarChecks('inference-service') } }
                     }
                 }
                 stage('api-gateway') {
                     stages {
-                        stage('Build et tests Gateway') { steps { javaChecks('api-gateway') } }
+                        stage('Build and test Gateway') { steps { javaChecks('api-gateway') } }
                         stage('SonarQube Gateway') { steps { sonarChecks('api-gateway') } }
                     }
                 }
                 stage('auth-service') {
                     stages {
-                        stage('Build et tests Auth') { steps { javaChecks('auth-service') } }
+                        stage('Build and test Auth') { steps { javaChecks('auth-service') } }
                         stage('SonarQube Auth') { steps { sonarChecks('auth-service') } }
                     }
                 }
                 stage('orchard-service') {
                     stages {
-                        stage('Build et tests Parcelles') { steps { javaChecks('orchard-service') } }
-                        stage('SonarQube Parcelles') { steps { sonarChecks('orchard-service') } }
+                        stage('Build and test Orchard') { steps { javaChecks('orchard-service') } }
+                        stage('SonarQube Orchard') { steps { sonarChecks('orchard-service') } }
                     }
                 }
                 stage('analysis-service') {
                     stages {
-                        stage('Build et tests Analyses') { steps { javaChecks('analysis-service') } }
-                        stage('SonarQube Analyses') { steps { sonarChecks('analysis-service') } }
+                        stage('Build and test Analysis') { steps { javaChecks('analysis-service') } }
+                        stage('SonarQube Analysis') { steps { sonarChecks('analysis-service') } }
                     }
                 }
             }
         }
-        stage('Vérifier les six Quality Gates du commit') {
+        stage('Verify all six Quality Gates for this commit') {
             steps {
                 script {
                     if (currentBuild.currentResult != 'SUCCESS') { error('Tests or analyses did not succeed.') }
@@ -113,7 +113,7 @@ pipeline {
                 sh 'sh deploy/assert-gates.sh'
             }
         }
-        stage('Préparer la supervision OliveSmart') {
+        stage('Prepare OliveSmart monitoring') {
             when { expression { params.DEPLOY_TO_DEV } }
             steps {
                 sh 'sh deploy/assert-gates.sh'
@@ -122,11 +122,11 @@ pipeline {
                 }
             }
         }
-        stage('Construire les six images validées') {
+        stage('Build all six validated images') {
             when { expression { params.DEPLOY_TO_DEV } }
             steps { sh 'sh infra/jenkins/build-images.sh' }
         }
-        stage('Déployer OliveSmart dev') {
+        stage('Deploy OliveSmart dev') {
             when { expression { params.DEPLOY_TO_DEV } }
             steps {
                 script {
@@ -138,7 +138,7 @@ pipeline {
                 }
             }
         }
-        stage('Déployer et vérifier Prometheus et Grafana') {
+        stage('Deploy and verify Prometheus and Grafana') {
             when { expression { params.DEPLOY_TO_DEV } }
             steps {
                 withCredentials([file(credentialsId: 'olivesmart-monitoring-env', variable: 'MONITORING_ENV_FILE')]) {
