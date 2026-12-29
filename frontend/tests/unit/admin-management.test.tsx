@@ -95,7 +95,7 @@ it('searches all available parcels and supports parcel pagination',async()=>{
   await ui.click(within(pagination).getByRole('button',{name:'Suivant'}));await screen.findByRole('button',{name:'Affecter Parcelle 12'});
   await ui.click(within(screen.getByRole('navigation',{name:'Pagination des parcelles disponibles'})).getByRole('button',{name:'Précédent'}));await screen.findByRole('button',{name:'Affecter Parcelle 2'});
   await ui.type(screen.getByLabelText('Nom, identifiant ou région'),'inconnue');await ui.click(screen.getByRole('button',{name:'Rechercher une parcelle'}));
-  await screen.findByText('Aucune parcelle ne correspond à votre recherche.');
+  expect(await screen.findByText('Aucune parcelle ne correspond à votre recherche.')).toBeVisible();
 });
 it('inactive accounts permit revocation while grant buttons remain disabled',async()=>{
   const ui=setup();await manage(ui,'Compte inactif');
@@ -106,11 +106,13 @@ it('inactive accounts permit revocation while grant buttons remain disabled',asy
 it('administrators get global access and are not routed to individual assignments after creation',async()=>{
   const ui=setup();await createUser(ui,'ADMIN');await screen.findByText('Le compte new@example.test a été créé.');
   await ui.click(screen.getByRole('button',{name:'Accès aux parcelles'}));await screen.findByRole('button',{name:'Choisir un utilisateur'});
-  await ui.click(screen.getByRole('button',{name:'Choisir un utilisateur'}));await screen.findByRole('heading',{name:'Comptes utilisateurs'});
+  await ui.click(screen.getByRole('button',{name:'Choisir un utilisateur'}));expect(await screen.findByRole('heading',{name:'Comptes utilisateurs'})).toBeVisible();
+  expect(screen.queryByRole('heading',{name:'Parcelles affectées'})).not.toBeInTheDocument();
 });
 it('list failures are visible and retry reloads the actual list',async()=>{
   listFailure=new RequestError(503,'Liste indisponible');const ui=setup();await screen.findByText('Liste indisponible');
-  listFailure=undefined;await ui.click(screen.getByRole('button',{name:'Réessayer'}));await screen.findByText('Exploitant initial');
+  listFailure=undefined;await ui.click(screen.getByRole('button',{name:'Réessayer'}));expect(await screen.findByText('Exploitant initial')).toBeVisible();
+  expect(screen.queryByText('Liste indisponible')).not.toBeInTheDocument();
 });
 it('expired list sessions notify the parent',async()=>{
   listFailure=new RequestError(401,'Session expirée');setup();await waitFor(()=>expect(callbacks.onExpire).toHaveBeenCalled());
