@@ -35,12 +35,19 @@ Pour la recette réelle, utiliser un compte de test et des parcelles affectées 
 ```powershell
 npm.cmd run typecheck
 npm.cmd run lint
+npm.cmd run test:unit
 npm.cmd run build
 npx.cmd playwright install chromium
 npm.cmd test
 ```
 
 Playwright couvre le bureau, le mobile et une passerelle HTTP de test. Pour utiliser Chrome installé sur la machine, définir `PLAYWRIGHT_CHROME_CHANNEL=chrome` dans l’environnement de test. Définir `OLIVESMART_SCREENSHOTS=1` pour régénérer les captures dans [docs/screenshots](docs/screenshots).
+
+Vitest et React Testing Library vérifient les composants ADMIN et les frontières
+du BFF. `npm run test:unit` produit le rapport V8 remappé sur les sources TypeScript
+dans `coverage/lcov.info`. Jenkins exécute ces tests et transmet ce rapport à
+SonarQube ; les parcours Playwright restent exécutés séparément. Aucune exclusion
+de couverture ni réduction du seuil de qualité n’est appliquée.
 
 ## Docker
 
