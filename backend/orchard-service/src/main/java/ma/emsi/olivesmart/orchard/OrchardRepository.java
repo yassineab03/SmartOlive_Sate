@@ -15,6 +15,7 @@ class OrchardRepository {
     OrchardRepository(JdbcTemplate jdbc,ObjectMapper json) { this.jdbc=jdbc;this.json=json; }
     private static final String VISIBLE=" FROM orchard_parcels p JOIN orchard_sources s ON s.id=p.source WHERE s.status='COMPLETE' AND (? OR EXISTS (SELECT 1 FROM orchard_parcel_access a WHERE a.parcel_id=p.id AND a.user_id=?))";
     private static final String SELECT="SELECT p.*,s.dataset_key,s.file_name,s.sha256,ST_AsGeoJSON(p.geometry) AS geojson,ARRAY(SELECT DISTINCT EXTRACT(YEAR FROM o.observation_month)::int FROM orchard_observations o JOIN orchard_sources os ON os.id=o.source WHERE o.parcel_id=p.id AND o.accepted AND os.status='COMPLETE' ORDER BY 1) AS years";
+    private static final String ADMIN_FILTER=" FROM orchard_parcels p JOIN orchard_sources s ON s.id=p.source WHERE s.status='COMPLETE' AND (LOWER(p.name) LIKE ? ESCAPE '!' OR LOWER(p.region) LIKE ? ESCAPE '!' OR LOWER(p.source_id) LIKE ? ESCAPE '!') AND (? OR EXISTS (SELECT 1 FROM orchard_parcel_access a WHERE a.parcel_id=p.id AND a.user_id=?))";
     Map<String,Object> page(UUID user,boolean admin,int page,int size) {
         Long count=jdbc.queryForObject("SELECT COUNT(*)"+VISIBLE,Long.class,admin,user);
         var items=jdbc.query(SELECT+VISIBLE+" ORDER BY p.source_id,p.id LIMIT ? OFFSET ?",this::parcel,admin,user,size,(long)page*size);
@@ -22,13 +23,11 @@ class OrchardRepository {
     }
     Map<String,Object> adminPage(int page,int size,String query,UUID assignedTo) {
         String needle=query.strip().toLowerCase(Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_");
-        String filter=" FROM orchard_parcels p JOIN orchard_sources s ON s.id=p.source WHERE s.status='COMPLETE' AND (LOWER(p.name) LIKE ? ESCAPE '!' OR LOWER(p.region) LIKE ? ESCAPE '!' OR LOWER(p.source_id) LIKE ? ESCAPE '!')";
-        var args=new ArrayList<Object>();for(int n=0;n<3;n++)args.add("%"+needle+"%");
-        if(assignedTo!=null){filter+=" AND EXISTS (SELECT 1 FROM orchard_parcel_access a WHERE a.parcel_id=p.id AND a.user_id=?)";args.add(assignedTo);}
-        Long total=jdbc.queryForObject("SELECT COUNT(*)"+filter,Long.class,args.toArray());
-        args.add(size);args.add((long)page*size);
-        var items=jdbc.query("SELECT p.id,p.name,p.region,p.source_id"+filter+" ORDER BY p.source_id,p.id LIMIT ? OFFSET ?",(rs,row) ->
-                Map.of("id",rs.getObject("id",UUID.class),"name",rs.getString("name"),"region",rs.getString("region"),"sourceId",rs.getString("source_id")),args.toArray());
+        String pattern="%"+needle+"%";
+        Long total=jdbc.queryForObject("SELECT COUNT(*)"+ADMIN_FILTER,Long.class,pattern,pattern,pattern,assignedTo==null,assignedTo);
+        var items=jdbc.query("SELECT p.id,p.name,p.region,p.source_id"+ADMIN_FILTER+" ORDER BY p.source_id,p.id LIMIT ? OFFSET ?",(rs,row) ->
+                Map.of("id",rs.getObject("id",UUID.class),"name",rs.getString("name"),"region",rs.getString("region"),"sourceId",rs.getString("source_id")),
+                pattern,pattern,pattern,assignedTo==null,assignedTo,size,(long)page*size);
         return Map.of("items",items,"page",page,"size",size,"totalElements",total,"totalPages",(total+size-1)/size);
     }
     Map<String,Object> find(UUID id,UUID user,boolean admin) {

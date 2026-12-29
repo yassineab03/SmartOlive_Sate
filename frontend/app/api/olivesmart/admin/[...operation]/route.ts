@@ -38,6 +38,11 @@ function query(request: NextRequest, users: boolean) {
   }
   return output.toString();
 }
+function validEmail(email: string) {
+  const parts = email.split('@');
+  const domain = parts[1] ?? '';
+  return parts.length === 2 && !!parts[0] && domain.includes('.') && !domain.startsWith('.') && !domain.endsWith('.') && !/\s/u.test(email);
+}
 async function objectBody(request: NextRequest) {
   const value: unknown = await request.json().catch(() => null);
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ApiError(400);
@@ -60,9 +65,9 @@ async function handle(request: NextRequest, context: Context) {
     if (method === 'POST' && operation === 'users') {
       if (request.nextUrl.search) throw new ApiError(400);
       const body = await objectBody(request);
-      if (Object.keys(body).sort().join(',') !== 'displayName,email,password,role' ||
+      if (Object.keys(body).sort((left, right) => left.localeCompare(right)).join(',') !== 'displayName,email,password,role' ||
           typeof body.displayName !== 'string' || !body.displayName.trim() || body.displayName.trim().length > 100 ||
-          typeof body.email !== 'string' || body.email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) ||
+          typeof body.email !== 'string' || body.email.trim().length > 254 || !validEmail(body.email.trim()) ||
           typeof body.password !== 'string' || !body.password.trim() || body.password.length < 12 || body.password.length > 128 ||
           !roles.includes(body.role as Role)) throw new ApiError(400);
       const created = await authorized<Identity>(session, '/api/auth/users', {

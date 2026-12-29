@@ -7,12 +7,12 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.ArrayList;
 import java.util.Locale;
 import static ma.emsi.olivesmart.auth.Accounts.*;
 
 @Repository
 class AccountRepository {
+    private static final String USER_FILTER=" WHERE (LOWER(email) LIKE ? ESCAPE '!' OR LOWER(display_name) LIKE ? ESCAPE '!') AND (? OR role=?)";
     private final JdbcTemplate jdbc;
     AccountRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
     private final RowMapper<User> users = (rs, row) -> new User(rs.getObject("id", UUID.class),
@@ -32,12 +32,11 @@ class AccountRepository {
     }
     AuthService.UserPage page(int page,int size,String query,Role role) {
         String needle=query.strip().toLowerCase(Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_");
-        String filter=" WHERE (LOWER(email) LIKE ? ESCAPE '!' OR LOWER(display_name) LIKE ? ESCAPE '!')";
-        var args=new ArrayList<Object>();args.add("%"+needle+"%");args.add("%"+needle+"%");
-        if(role!=null){filter+=" AND role=?";args.add(role.name());}
-        Long total=jdbc.queryForObject("SELECT COUNT(*) FROM auth_users"+filter,Long.class,args.toArray());
-        args.add(size);args.add((long)page*size);
-        var items=jdbc.query("SELECT id,email,display_name,role,enabled FROM auth_users"+filter+" ORDER BY email,id LIMIT ? OFFSET ?",summaries,args.toArray());
+        String pattern="%"+needle+"%";
+        String selectedRole=role==null?null:role.name();
+        Long total=jdbc.queryForObject("SELECT COUNT(*) FROM auth_users"+USER_FILTER,Long.class,pattern,pattern,role==null,selectedRole);
+        var items=jdbc.query("SELECT id,email,display_name,role,enabled FROM auth_users"+USER_FILTER+" ORDER BY email,id LIMIT ? OFFSET ?",summaries,
+                pattern,pattern,role==null,selectedRole,size,(long)page*size);
         return new AuthService.UserPage(items,page,size,total,(total+size-1)/size);
     }
     Optional<User> lockByEmail(String email) {
