@@ -38,6 +38,8 @@ ne réinitialise pas un compte existant.
 | POST | /api/auth/logout | Jeton de renouvellement ; réponse 204 idempotente |
 | GET | /api/auth/me | JWT Bearer valide et compte actif |
 | POST | /api/auth/users | Administrateur actif |
+| GET | /api/auth/users?page=0&size=20&q=&role=FARMER | Liste et recherche, administrateur actif uniquement |
+| GET | /api/auth/users/{id} | Résumé d’un compte, administrateur actif uniquement |
 | GET | /api/auth/.well-known/jwks.json | Clé publique RSA |
 
 Contrat complet : [openapi.yaml](openapi.yaml). Il s'agit d'un fichier de contrat,
@@ -51,6 +53,13 @@ La réponse contient `accessToken`, `tokenType`, `expiresIn`, `refreshToken`,
 Pour refresh/logout : `{"refreshToken":"<jeton-reçu>"}`.
 Pour créer un compte : email, displayName, password (12 à 128 caractères),
 role parmi ADMIN, AGRONOMIST et FARMER.
+
+Les listes renvoient `items`, `page`, `size`, `totalElements` et `totalPages`.
+Chaque résumé contient uniquement `id`, `email`, `displayName`, `role` et `enabled`.
+La recherche `q` (100 caractères maximum) porte sur le nom et l’email, sans casse ;
+les caractères `%` et `_` sont traités littéralement. La pagination va de 1 à 100
+éléments, avec un ordre stable par email/id. Le service revérifie le rôle et
+l’état actuels de l’administrateur en base, même si son JWT reste valide.
 
 JWT RSA : 15 minutes, émetteur configurable, audience `olivesmart-api`, UUID
 utilisateur dans `sub`, rôles dans `roles`. Les futurs services doivent valider

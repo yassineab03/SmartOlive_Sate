@@ -31,6 +31,13 @@ class OrchardController {
     Progress complete(@PathVariable String kind,@PathVariable @Pattern(regexp="[a-zA-Z0-9_.-]{1,100}") String key){return imports.complete(kind,key);}
     @GetMapping("/api/admin/imports")
     Map<String,Object> status(){return Map.of("items",repository.imports());}
+    @GetMapping("/api/admin/parcels")
+    Map<String,Object> adminParcels(@RequestParam(defaultValue="0") @Min(0) @Max(1000000) int page,
+            @RequestParam(defaultValue="20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue="") @Size(max=100) String q,
+            @RequestParam(required=false) UUID assignedTo) {
+        return repository.adminPage(page,size,q,assignedTo);
+    }
     @PutMapping("/api/admin/parcels/{id}/access/{userId}") @ResponseStatus(HttpStatus.NO_CONTENT)
     void grant(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID id,@PathVariable UUID userId){imports.access(id,userId,user(jwt),true);}
     @DeleteMapping("/api/admin/parcels/{id}/access/{userId}") @ResponseStatus(HttpStatus.NO_CONTENT)

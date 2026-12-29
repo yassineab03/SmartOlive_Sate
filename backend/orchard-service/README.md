@@ -70,6 +70,14 @@ Un clone ne contient pas tous ces fichiers volumineux. Les partager suivant
 
 ## Affectations et accès
 
+L’interface ADMIN utilise `GET /api/admin/parcels?page=0&size=20&q=` pour rechercher
+des résumés de parcelles finalisées par nom, identifiant source ou région.
+`assignedTo=<UUID>` limite cette liste aux accès explicitement attribués à un
+utilisateur. La réponse paginée contient seulement id, sourceId, name et region :
+elle évite de charger les géométries pour gérer les affectations. Cette route est
+réservée à ADMIN dans Orchard et la Gateway. Le BFF vérifie le compte cible via
+Auth avant une affectation ; aucun accès direct entre bases n’est ajouté.
+
 - ADMIN consulte toutes les parcelles finalisées et gère imports/affectations.
 - FARMER et AGRONOMIST n'ont accès qu'aux parcelles explicitement affectées.
 - Aucun propriétaire ou compte n'est inventé pendant l'import.

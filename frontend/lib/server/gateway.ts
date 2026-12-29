@@ -15,11 +15,12 @@ function gatewayUrl(path: string): URL {
   return new URL(path, url);
 }
 
-export async function gateway<T>(path: string, options: { body?: object; accessToken?: string } = {}): Promise<T> {
+export type GatewayMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
+export async function gateway<T>(path: string, options: { body?: object; accessToken?: string; method?: GatewayMethod } = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(gatewayUrl(path), {
-      method: options.body ? 'POST' : 'GET',
+      method: options.method ?? (options.body ? 'POST' : 'GET'),
       body: options.body ? JSON.stringify(options.body) : undefined,
       headers: {
         Accept: 'application/json',

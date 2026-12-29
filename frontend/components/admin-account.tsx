@@ -38,7 +38,6 @@ export default function AdminAccount({ viewer, onUpdate, onExpire, onPasswordCha
     } catch (value) { failure(value); } finally { setPending(null); }
   }
   return <>
-    <div className="welcome"><div><p className="eyebrow">MON COMPTE · ADMINISTRATION</p><h1>Votre espace administrateur</h1><p>Personnalisez votre profil et gérez votre mot de passe.</p></div></div>
     {message && <p className="account-success" role="status">{message}</p>}
     {error && <p className="form-alert account-alert" role="alert">{error}</p>}
     <div className="account-settings-grid">

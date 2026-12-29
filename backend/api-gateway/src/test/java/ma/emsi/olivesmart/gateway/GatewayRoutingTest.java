@@ -182,6 +182,19 @@ class GatewayRoutingTest {
                 .expectHeader().valueEquals("X-Method", "DELETE")
                 .expectHeader().valueEquals("X-Uri", path);
     }
+    @Test
+    void administratorListingsReachTheirServiceAndDenyOtherRoles() {
+        for(String path:List.of("/api/auth/users?q=demo&page=1&size=10", "/api/auth/users/abc", "/api/admin/parcels?assignedTo=xyz")) {
+            client.get().uri(path).exchange().expectStatus().isOk()
+                .expectHeader().valueEquals("X-Service",path.startsWith("/api/auth")?"auth":"orchard")
+                .expectHeader().valueEquals("X-Uri",path);
+            unauthorized(anonymous.get().uri(path).exchange());
+            for(String role:List.of("FARMER","AGRONOMIST")) {
+                String token=TestTokens.sign(c -> c.claim("roles",List.of(role)));
+                forbidden(anonymous.get().uri(path).headers(h -> h.setBearerAuth(token)).exchange());
+            }
+        }
+    }
 
     @ParameterizedTest
     @ValueSource(ints = {401, 403, 404, 503})

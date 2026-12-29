@@ -8,10 +8,12 @@ import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
 import java.util.*;
 import static ma.emsi.olivesmart.auth.Accounts.*;
 
 @RestController
+@Validated
 @RequestMapping("/api/auth")
 class AuthController {
     record Login(@NotBlank @Email @Size(max=254) String email, @NotBlank @Size(max=128) String password) {}
@@ -57,6 +59,18 @@ class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     AuthService.Identity create(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody CreateUser input) {
         return service.createUser(UUID.fromString(jwt.getSubject()),input.email(),input.displayName(),input.password(),input.role());
+    }
+    @GetMapping("/users")
+    AuthService.UserPage users(@AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue="0") @Min(0) @Max(1000000) int page,
+            @RequestParam(defaultValue="20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue="") @Size(max=100) String q,
+            @RequestParam(required=false) Role role) {
+        return service.users(UUID.fromString(jwt.getSubject()),page,size,q,role);
+    }
+    @GetMapping("/users/{id}")
+    AuthService.UserSummary user(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID id) {
+        return service.user(UUID.fromString(jwt.getSubject()),id);
     }
     @GetMapping("/.well-known/jwks.json")
     Map<String,Object> jwks() { return new JWKSet(keys.key().toPublicJWK()).toJSONObject(); }

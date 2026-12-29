@@ -45,6 +45,10 @@ export type Observation = {
 };
 export type History = { parcelId: string; year: number; items: Observation[]; validCount: number };
 export type Viewer = { identity: Identity; demo: boolean };
+export type AdminUser = { id: string; email: string; displayName: string; role: Role; enabled: boolean };
+export type AdminUserPage = { items: AdminUser[]; page: number; size: number; totalElements: number; totalPages: number };
+export type ParcelSummary = Pick<Parcel, 'id' | 'sourceId' | 'name' | 'region'>;
+export type ParcelSummaryPage = { items: ParcelSummary[]; page: number; size: number; totalElements: number; totalPages: number };
 
 export type Forecast = {
   id: string; parcelId: string; requestedBy: string; requestId: string;

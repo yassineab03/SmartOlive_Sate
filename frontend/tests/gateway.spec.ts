@@ -63,6 +63,7 @@ test('espace admin : droits, profil persistant et changement de mot de passe', a
   await page.getByLabel('Mot de passe', { exact: true }).fill('PretendAdminPassword');
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Votre espace administrateur' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mon compte', exact: true }).click();
   expect((await page.request.post(`${endpoint}/account/profile`, { headers: { Origin: 'https://outside.test' }, data: { displayName: 'No' } })).status()).toBe(403);
   expect((await page.request.post(`${endpoint}/account/profile`, { headers: { Origin: origin }, data: { displayName: 'No', role: 'ADMIN' } })).status()).toBe(400);
   await page.getByLabel('Nom d’utilisateur affiché').fill('Yassine validation');
@@ -70,6 +71,7 @@ test('espace admin : droits, profil persistant et changement de mot de passe', a
   await expect(page.getByRole('status')).toHaveText('Votre nom d’utilisateur a été enregistré.');
   await expect(page.locator('.sidebar-account')).toContainText('Yassine validation');
   await page.reload();
+  await page.getByRole('button', { name: 'Mon compte', exact: true }).click();
   await expect(page.getByLabel('Nom d’utilisateur affiché')).toHaveValue('Yassine validation');
   await page.getByLabel('Mot de passe actuel', { exact: true }).fill('wrong-password');
   await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('UpdatedAdminPassword2026');
@@ -89,5 +91,6 @@ test('espace admin : droits, profil persistant et changement de mot de passe', a
   await expect(page.locator('.login-card [role="alert"]')).toHaveText('Email ou mot de passe incorrect.');
   await page.getByLabel('Mot de passe', { exact: true }).fill('UpdatedAdminPassword2026');
   await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
+  await page.getByRole('button', { name: 'Mon compte', exact: true }).click();
   await expect(page.getByLabel('Nom d’utilisateur affiché')).toHaveValue('Yassine validation');
 });

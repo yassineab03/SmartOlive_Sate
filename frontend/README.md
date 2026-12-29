@@ -134,6 +134,18 @@ serveur existant et leur historique persistant en mode gateway.
 
 ## Espace administrateur
 
+L’espace propose trois sections en mode réel :
+
+- **Utilisateurs** : liste paginée, recherche par nom/email, filtre de rôle et création d’un compte ADMIN, FARMER ou AGRONOMIST. Aucun mot de passe ni hash n’est renvoyé par les listes.
+- **Accès aux parcelles** : depuis « Gérer les parcelles » sur un compte, consulter les affectations, rechercher dans les parcelles finalisées et accorder un accès. Le retrait demande une confirmation et ne supprime ni la parcelle, ni ses observations, ni ses prévisions.
+- **Mon compte** : modification du nom affiché et du mot de passe de l’administrateur connecté.
+
+Les routes BFF `/api/olivesmart/admin/**` exigent une session ADMIN vérifiée auprès d’Auth. Les écritures exigent l’origine configurée et un corps JSON. Les UUID, champs et paramètres sont contrôlés ; les jetons restent côté serveur. L’affectation depuis cette interface concerne les comptes FARMER/AGRONOMIST actifs ; ADMIN dispose déjà d’un accès global. Le retrait reste possible sans exiger que le compte cible soit actif.
+
+Les listes de comptes utilisent `GET /api/auth/users` et le détail `GET /api/auth/users/{id}`. La sélection des parcelles utilise `GET /api/admin/parcels`, avec recherche et filtre `assignedTo`. Orchard conserve uniquement les UUID d’utilisateurs et ne lit jamais la base Auth. Aucun nouveau schéma ni entraînement n’est requis.
+
+Voir le [guide de gestion ADMIN](../docs/ADMINISTRATION.md) pour le parcours complet et les vérifications.
+
 Le lien **Espace administrateur** permet à un compte ADMIN de modifier son nom
 visible et son mot de passe. L’e-mail de connexion reste inchangé. Le changement
 est enregistré par auth-service via les POST BFF `account/profile` et

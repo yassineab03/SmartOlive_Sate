@@ -100,6 +100,23 @@ paths:
         '403': {description: Administrator privileges required or current password incorrect}
         '429': {description: Too many password attempts}
   /api/auth/users:
+    get:
+      summary: Search and paginate user summaries (active ADMIN only)
+      description: No password hash, password, signing key or session token is returned. Search treats percent and underscore literally.
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 0, maximum: 1000000, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: q, in: query, schema: {type: string, maxLength: 100, default: ''}}
+        - {name: role, in: query, schema: {$ref: '#/components/schemas/Role'}}
+      responses:
+        '200':
+          description: Paginated accounts ordered by email and id; not cacheable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserPage'}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Administrator privileges required}
     post:
       summary: Create an account (ADMIN only)
       requestBody:
@@ -133,6 +150,21 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
+  /api/auth/users/{id}:
+    get:
+      summary: Read a user summary, including enabled status (active ADMIN only)
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Account summary; no credential material
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserSummary'}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Administrator privileges required}
+        '404': {description: Account not found}
   /api/auth/.well-known/jwks.json:
     get:
       summary: Public RSA verification key (never the private key)
@@ -187,6 +219,25 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}
   schemas:
+    UserSummary:
+      type: object
+      additionalProperties: false
+      required: [id, email, displayName, role, enabled]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        displayName: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        enabled: {type: boolean}
+    UserPage:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/UserSummary'}}
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1, maximum: 100}
+        totalElements: {type: integer, minimum: 0}
+        totalPages: {type: integer, minimum: 0}
     Role: {type: string, enum: [ADMIN, AGRONOMIST, FARMER]}
     Login:
       type: object
