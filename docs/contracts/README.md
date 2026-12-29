@@ -57,6 +57,7 @@ existence en interrogeant leurs tables privées.
 
 | Route | Usage ADMIN uniquement |
 |---|---|
+| GET /api/admin/parcels?page=0&size=20&q=&assignedTo={userId} | Résumés de parcelles finalisées ; recherche et filtre d’affectation facultatifs |
 | PUT /api/admin/parcels/{id}/access/{userId} | Accorder un accès, idempotent, 204 |
 | DELETE /api/admin/parcels/{id}/access/{userId} | Retirer l'accès, idempotent, 204 |
 | GET /api/admin/parcels/{id}/access | Lire les affectations explicites |

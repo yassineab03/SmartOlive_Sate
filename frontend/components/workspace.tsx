@@ -9,7 +9,7 @@ import ForecastPanel from './forecast-panel';
 import { monthlySeries } from '../lib/ndvi';
 import Dashboard, { type View } from './dashboard';
 import AppShell from './app-shell';
-import AdminAccount from './admin-account';
+import AdminManagement from './admin-management';
 
 const ParcelMap = dynamic(() => import('./parcel-map'), {
   ssr: false, loading: () => <p className="status">Chargement de la carte…</p>,
@@ -201,7 +201,7 @@ export function Workspace({ demo, parcelId }: { demo: boolean; parcelId?: string
     {notice && <Status error={notice} />}
     {parcelId ? <ParcelScreen id={parcelId} onExpire={expire} viewerId={viewer.identity.id} demo={viewer.demo} />
       : view === 'admin' ? viewer.identity.roles.includes('ADMIN')
-        ? <AdminAccount viewer={viewer} onUpdate={setViewer} onExpire={expire} onPasswordChanged={() => {
+        ? <AdminManagement viewer={viewer} onUpdate={setViewer} onExpire={expire} onPasswordChanged={() => {
           setNotice('Votre mot de passe a été modifié. Connectez-vous avec le nouveau mot de passe.'); setViewer(null);
         }} />
         : <Status error="Cet espace est réservé aux administrateurs." />

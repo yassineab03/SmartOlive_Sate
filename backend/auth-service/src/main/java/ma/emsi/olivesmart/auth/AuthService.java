@@ -12,6 +12,8 @@ import static ma.emsi.olivesmart.auth.Accounts.*;
 @Service
 class AuthService {
     record Identity(UUID id,String email,String displayName,List<String> roles) {}
+    record UserSummary(UUID id,String email,String displayName,Role role,boolean enabled) {}
+    record UserPage(List<UserSummary> items,int page,int size,long totalElements,long totalPages) {}
     record Session(String accessToken,String tokenType,long expiresIn,String refreshToken,Instant refreshExpiresAt) {}
     private final AccountRepository repository;
     private final PasswordEncoder passwords;
@@ -94,6 +96,16 @@ class AuthService {
         repository.byId(actor).filter(User::enabled).filter(user -> user.role()==Role.ADMIN)
                 .orElseThrow(() -> new ApiFailure(403,"forbidden","Administrator access required"));
         return insertUser(email,displayName,password,role);
+    }
+    @Transactional
+    public UserPage users(UUID actor,int page,int size,String query,Role role) {
+        admin(actor);
+        return repository.page(page,size,query,role);
+    }
+    @Transactional
+    public UserSummary user(UUID actor,UUID id) {
+        admin(actor);
+        return repository.summary(id).orElseThrow(() -> new ApiFailure(404,"user_not_found","User not found"));
     }
     Identity insertUser(String email,String displayName,String password,Role role) {
         User user=new User(UUID.randomUUID(),normalize(email),displayName.strip(),passwords.encode(password),role,true);

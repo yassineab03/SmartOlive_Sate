@@ -11,6 +11,24 @@ servers:
 security:
 - bearerAuth: []
 paths:
+  /api/admin/parcels:
+    get:
+      summary: Search lightweight finalized parcel summaries (ADMIN only)
+      description: Searches name, source identifier or region. Optional assignedTo filters explicit access by user UUID without querying Auth tables. Geometries and observations are not included.
+      parameters:
+      - {name: page, in: query, schema: {type: integer, minimum: 0, maximum: 1000000, default: 0}}
+      - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      - {name: q, in: query, schema: {type: string, maxLength: 100, default: ''}}
+      - {name: assignedTo, in: query, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Parcel summaries ordered by sourceId then id
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ParcelSummaryPage'}
+        '400': {description: Invalid query or pagination}
+        '401': {description: Missing or invalid authentication}
+        '403': {description: Administrator privileges required}
   /api/parcels:
     get:
       summary: List visible parcels
@@ -566,6 +584,24 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    ParcelSummary:
+      type: object
+      additionalProperties: false
+      required: [id, sourceId, name, region]
+      properties:
+        id: {type: string, format: uuid}
+        sourceId: {type: string}
+        name: {type: string}
+        region: {type: string}
+    ParcelSummaryPage:
+      type: object
+      required: [items, page, size, totalElements, totalPages]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ParcelSummary'}}
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1, maximum: 100}
+        totalElements: {type: integer, minimum: 0}
+        totalPages: {type: integer, minimum: 0}
     Error:
       type: object
       required:

@@ -50,6 +50,7 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST,"/api/auth/login","/api/auth/refresh","/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET,"/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.POST,"/api/auth/users").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET,"/api/auth/users","/api/auth/users/{id}").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST,"/api/auth/me/profile","/api/auth/me/password").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors

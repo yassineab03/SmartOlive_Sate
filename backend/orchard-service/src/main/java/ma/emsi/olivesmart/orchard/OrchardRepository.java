@@ -20,6 +20,17 @@ class OrchardRepository {
         var items=jdbc.query(SELECT+VISIBLE+" ORDER BY p.source_id,p.id LIMIT ? OFFSET ?",this::parcel,admin,user,size,(long)page*size);
         return Map.of("items",items,"page",page,"size",size,"totalElements",count,"totalPages",(count+size-1)/size);
     }
+    Map<String,Object> adminPage(int page,int size,String query,UUID assignedTo) {
+        String needle=query.strip().toLowerCase(Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_");
+        String filter=" FROM orchard_parcels p JOIN orchard_sources s ON s.id=p.source WHERE s.status='COMPLETE' AND (LOWER(p.name) LIKE ? ESCAPE '!' OR LOWER(p.region) LIKE ? ESCAPE '!' OR LOWER(p.source_id) LIKE ? ESCAPE '!')";
+        var args=new ArrayList<Object>();for(int n=0;n<3;n++)args.add("%"+needle+"%");
+        if(assignedTo!=null){filter+=" AND EXISTS (SELECT 1 FROM orchard_parcel_access a WHERE a.parcel_id=p.id AND a.user_id=?)";args.add(assignedTo);}
+        Long total=jdbc.queryForObject("SELECT COUNT(*)"+filter,Long.class,args.toArray());
+        args.add(size);args.add((long)page*size);
+        var items=jdbc.query("SELECT p.id,p.name,p.region,p.source_id"+filter+" ORDER BY p.source_id,p.id LIMIT ? OFFSET ?",(rs,row) ->
+                Map.of("id",rs.getObject("id",UUID.class),"name",rs.getString("name"),"region",rs.getString("region"),"sourceId",rs.getString("source_id")),args.toArray());
+        return Map.of("items",items,"page",page,"size",size,"totalElements",total,"totalPages",(total+size-1)/size);
+    }
     Map<String,Object> find(UUID id,UUID user,boolean admin) {
         return jdbc.query(SELECT+VISIBLE+" AND p.id=?",this::parcel,admin,user,id).stream().findFirst().orElseThrow(ApiFailure::notFound);
     }

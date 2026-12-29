@@ -48,4 +48,17 @@ class OrchardControllerTest {
         mvc.perform(get("/api/parcels/bad-uuid").with(farmer())).andExpect(status().isBadRequest());
         verifyNoInteractions(repository);
     }
+    @Test void adminSummaryFiltersAreValidatedAndOtherRolesAreDenied() throws Exception {
+        var admin=jwt().jwt(j -> j.subject(USER.toString())).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        when(repository.adminPage(1,10,"Doukkala",USER)).thenReturn(Map.of("items",List.of(),"totalElements",0));
+        mvc.perform(get("/api/admin/parcels").param("page","1").param("size","10").param("q","Doukkala").param("assignedTo",USER.toString()).with(admin))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        verify(repository).adminPage(1,10,"Doukkala",USER);
+        mvc.perform(get("/api/admin/parcels").with(farmer())).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/parcels").with(jwt().jwt(j -> j.subject(USER.toString())).authorities(new SimpleGrantedAuthority("ROLE_AGRONOMIST")))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/parcels")).andExpect(status().isUnauthorized());
+        for(String params:List.of("size=101","page=-1","assignedTo=bad-id","q="+"a".repeat(101)))
+            mvc.perform(get("/api/admin/parcels?"+params).with(admin)).andExpect(status().isBadRequest());
+        verifyNoMoreInteractions(repository);
+    }
 }

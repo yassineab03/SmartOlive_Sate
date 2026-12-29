@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { setTimeout } from 'node:timers/promises';
+import { handleAdminRequest } from './admin-fixture.mjs';
 
 const identity = {
   id: '78787878-7878-4878-8878-787878787878',
@@ -22,11 +23,15 @@ createServer(async (request, response) => {
     response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
   }
   async function payload() {
+    if(request.fixtureLoginBody)return request.fixtureLoginBody;
+    if(request.fixtureRefreshBody)return request.fixtureRefreshBody;
+    if(request.fixtureLogoutBody)return request.fixtureLogoutBody;
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     return JSON.parse(Buffer.concat(chunks).toString());
   }
   const path = new URL(request.url, 'http://127.0.0.1').pathname;
+  if(await handleAdminRequest(request,response))return;
   switch (path) {
     case '/': return json(200, { refreshCalls, revoked });
     case '/api/auth/login': {

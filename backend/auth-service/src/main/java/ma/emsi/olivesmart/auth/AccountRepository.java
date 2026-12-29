@@ -7,6 +7,8 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Locale;
 import static ma.emsi.olivesmart.auth.Accounts.*;
 
 @Repository
@@ -21,6 +23,22 @@ class AccountRepository {
     }
     Optional<User> byId(UUID id) {
         return jdbc.query("SELECT * FROM auth_users WHERE id = ?", users, id).stream().findFirst();
+    }
+    private final RowMapper<AuthService.UserSummary> summaries=(rs,row) -> new AuthService.UserSummary(
+            rs.getObject("id",UUID.class),rs.getString("email"),rs.getString("display_name"),
+            Role.valueOf(rs.getString("role")),rs.getBoolean("enabled"));
+    Optional<AuthService.UserSummary> summary(UUID id) {
+        return jdbc.query("SELECT id,email,display_name,role,enabled FROM auth_users WHERE id=?",summaries,id).stream().findFirst();
+    }
+    AuthService.UserPage page(int page,int size,String query,Role role) {
+        String needle=query.strip().toLowerCase(Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_");
+        String filter=" WHERE (LOWER(email) LIKE ? ESCAPE '!' OR LOWER(display_name) LIKE ? ESCAPE '!')";
+        var args=new ArrayList<Object>();args.add("%"+needle+"%");args.add("%"+needle+"%");
+        if(role!=null){filter+=" AND role=?";args.add(role.name());}
+        Long total=jdbc.queryForObject("SELECT COUNT(*) FROM auth_users"+filter,Long.class,args.toArray());
+        args.add(size);args.add((long)page*size);
+        var items=jdbc.query("SELECT id,email,display_name,role,enabled FROM auth_users"+filter+" ORDER BY email,id LIMIT ? OFFSET ?",summaries,args.toArray());
+        return new AuthService.UserPage(items,page,size,total,(total+size-1)/size);
     }
     Optional<User> lockByEmail(String email) {
         return jdbc.query("SELECT * FROM auth_users WHERE email = ? FOR UPDATE",users,email).stream().findFirst();

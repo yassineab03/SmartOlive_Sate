@@ -51,12 +51,19 @@ try:
     for role in ('FARMER', 'FARMER', 'AGRONOMIST'):
         email, password = 'orchard-check-' + uuid.uuid4().hex + '@example.test', secrets.token_hex(24)
         account = client.request('POST', '/api/auth/users', {'email': email, 'password': password,
-            'displayName': 'Temporary orchard API check', 'role': role}, auth=True, expected=201)
+            'displayName': 'Temporary orchard API check '+key, 'role': role}, auth=True, expected=201)
         identity = str(uuid.UUID(account['id']))
         session = client.request('POST', '/api/auth/login', {'email': email, 'password': password}, auth=True)
         users.append((identity, session['accessToken']))
         assert client.request('GET', '/api/parcels', token=session['accessToken'])['totalElements'] == 0
     first, second, agronomist = users
+    accounts=client.request('GET',f'/api/auth/users?q={key}&size=1',auth=True)
+    assert accounts['totalElements']==3 and accounts['totalPages']==3 and len(accounts['items'])==1
+    assert set(accounts['items'][0])=={'id','email','displayName','role','enabled'}
+    assert client.request('GET',f'/api/auth/users?q={key}&role=FARMER',auth=True)['totalElements']==2
+    assert client.request('GET',f'/api/auth/users/{first[0]}',auth=True)['role']=='FARMER'
+    for user in (first,agronomist):
+        client.request('GET','/api/auth/users',auth=True,token=user[1],expected=403)
 
     parcel_file = fixture / 'sentinel_history_2021_2025/parcels.geojson'
     monthly_file = fixture / 'sentinel_enriched_2020_2025/monthly_history.csv'
@@ -96,6 +103,15 @@ try:
     for user, allowed in [(first,a),(second,b),(agronomist,a)]:
         page=client.request('GET','/api/parcels?page=0&size=1',token=user[1])
         assert page['totalElements']==1 and len(page['items'])==1 and page['items'][0]['id']==allowed['id']
+    summaries=client.request('GET',f'/api/admin/parcels?q={key}&size=1')
+    assert summaries['totalElements']==2 and summaries['totalPages']==2 and len(summaries['items'])==1
+    assert set(summaries['items'][0])=={'id','sourceId','name','region'}
+    assert client.request('GET',f'/api/admin/parcels?q={key}&page=1&size=1')['items'][0]['id']==b['id']
+    assigned=client.request('GET',f'/api/admin/parcels?assignedTo={first[0]}&q={key}')
+    assert assigned['totalElements']==1 and assigned['items'][0]['id']==a['id']
+    assert client.request('GET',f'/api/admin/parcels?q={key}%25')['totalElements']==0
+    for user in (first,agronomist):reject('GET','/api/admin/parcels',403,token=user[1])
+    print('OK: ADMIN user search and lightweight PostGIS parcel lists, pagination and assignment filtering.')
     hidden=reject('GET',f'/api/parcels/{b["id"]}',404,token=first[1])
     unknown=reject('GET','/api/parcels/'+str(uuid.uuid4()),404,token=first[1])
     assert hidden==unknown
@@ -118,6 +134,7 @@ try:
     client.request('DELETE',f'/api/admin/parcels/{a["id"]}/access/{first[0]}',expected=204)
     reject('GET',f'/api/parcels/{a["id"]}',404,token=first[1])
     assert client.request('GET','/api/parcels',token=first[1])['totalElements']==0
+    assert client.request('GET',f'/api/admin/parcels?assignedTo={first[0]}&q={key}')['totalElements']==0
     print('OK: missing values remain null, year selection works and revocation takes effect immediately.')
 
     sample={'sourceId':key+'A','name':key+'A','region':'TEST_FIXTURE_NOT_REAL','crop':'Olives','areaHa':1.0,
@@ -131,6 +148,7 @@ try:
     client.request('POST','/api/admin/imports/parcels',partial)
     reject('POST',f'/api/admin/imports/PARCELS/{key}-partial/complete',409)
     assert not any(p['sourceId']==key+'PARTIAL' for p in list_all(admin_token))
+    assert client.request('GET',f'/api/admin/parcels?q={key}')['totalElements']==2
     invalid=copy.deepcopy(partial);invalid['datasetKey']=key+'-invalid'
     invalid['items'][0]['sourceId']=key+'INVALID';invalid['items'][0]['geometry']['coordinates']=[[[-5,34],[-4,35],[-4,34],[-5,35],[-5,34]]]
     valid_first=copy.deepcopy(sample);valid_first['sourceId']=key+'INVALID_GOOD';valid_first['name']=key+'INVALID_GOOD'

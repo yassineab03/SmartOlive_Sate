@@ -95,7 +95,8 @@ class SecurityConfiguration {
                         .pathMatchers(POST, "/api/auth/users", "/api/admin/imports/parcels",
                                 "/api/admin/imports/observations", "/api/admin/imports/{kind}/{datasetKey}/complete")
                                 .hasRole("ADMIN")
-                        .pathMatchers(GET, "/api/admin/imports", "/api/admin/parcels/{id}/access").hasRole("ADMIN")
+                        .pathMatchers(GET, "/api/auth/users", "/api/auth/users/{id}",
+                                "/api/admin/imports", "/api/admin/parcels", "/api/admin/parcels/{id}/access").hasRole("ADMIN")
                         .pathMatchers(PUT, "/api/admin/parcels/{id}/access/{userId}").hasRole("ADMIN")
                         .pathMatchers(DELETE, "/api/admin/parcels/{id}/access/{userId}").hasRole("ADMIN")
                         .anyExchange().denyAll())
