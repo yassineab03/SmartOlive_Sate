@@ -6,9 +6,7 @@ OliveSmart permet de consulter ses parcelles sur une carte, de suivre leur histo
 
 Le **NDVI** (*Normalized Difference Vegetation Index*, indice de végétation par différence normalisée) renseigne sur la végétation observée par satellite. Il ne constitue pas, à lui seul, un diagnostic de maladie ou de stress hydrique.
 
-## 🎥 Vidéo de démonstration
 
-https://github.com/user-attachments/assets/ca9fa530-4737-4af0-a862-304059e5462d
 
 
 
@@ -321,6 +319,11 @@ Pour les commandes propres à chaque composant, consulter leurs README. La [rece
 ### Consultation sur mobile
 
 <img src="docs/screenshots/forecast-real-mobile.png" alt="Consultation des prévisions OliveSmart sur mobile" width="320">
+
+
+## 🎥 Vidéo de démonstration
+
+https://github.com/user-attachments/assets/ca9fa530-4737-4af0-a862-304059e5462d
 
 ## Contribution
 
