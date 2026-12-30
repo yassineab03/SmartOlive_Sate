@@ -310,15 +310,6 @@ Guide détaillé : [Prometheus et Grafana](infra/monitoring/README.md). Les test
 
 Pour les commandes propres à chaque composant, consulter leurs README. La [recette des prévisions](docs/VALIDATION_PREVISIONS.md) décrit les contrôles de bout en bout. Les tests autonomes et les recettes nécessitant les données réelles sont distingués dans ces guides.
 
-## Captures de l’application
-
-### Prévision et historique — version bureau
-
-![Fiche parcelle et prévision NDVI dans l’application](docs/screenshots/forecast-real-bureau.png)
-
-### Consultation sur mobile
-
-<img src="docs/screenshots/forecast-real-mobile.png" alt="Consultation des prévisions OliveSmart sur mobile" width="320">
 
 
 ## 🎥 Vidéo de démonstration
